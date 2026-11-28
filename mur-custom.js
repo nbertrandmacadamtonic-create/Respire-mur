@@ -5742,10 +5742,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
 
 /* ============================================================
-   M.U.R. V155 — SPHERE RESPIRATION STYLE TENDANCE ki.S
-   Même page Respiration, même moteur natif, mais la sphère prend
-   d'abord l'apparence de la carte tendance ki.S puis ses points
-   évoluent vers la couleur de la respiration choisie.
+   M.U.R. V155 / CORRECTIF V239 — SPHERE RESPIRATION
+   Même page Respiration, même moteur natif, mais la sphère reprend
+   immédiatement la couleur NeuroFlex courante, puis celle du protocole
+   volontairement choisi.
    ============================================================ */
 (() => {
   'use strict';
@@ -5851,7 +5851,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       }
       #breath #orb.mur-breath-particle-orb::after{
         content:'';position:absolute;inset:-7%;border-radius:50%;pointer-events:none;z-index:0;
-        background:radial-gradient(circle, rgba(126,232,186,.10), rgba(126,232,186,0) 67%);
+        background:radial-gradient(circle, rgba(var(--mur-breath-live-rgb, 126,232,186),.10), rgba(var(--mur-breath-live-rgb, 126,232,186),0) 67%);
         opacity:.92;
       }
     `;
@@ -5868,7 +5868,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     let fromColor = null;
     let toColor = null;
     let changedAt = 0;
-    let lastActive = sessionActive(page);
+    let pageWasActive = page.classList.contains('active');
 
     function beginColorChange(target, now = performance.now()){
       const next = [...target];
@@ -5877,19 +5877,36 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       fromColor = [...(displayColor || next)];
       toColor = next;
       changedAt = now;
+      orb.style.setProperty('--mur-breath-live-rgb', next.join(','));
     }
 
+    // V239 : la sphère V155 est celle qui est visible (elle masque V85).
+    // Elle suit donc la MÊME source NeuroFlex que V85 et non la carte ki.S.
+    // Une sélection volontaire de protocole conserve toutefois la priorité.
+    function targetRGB(){
+      const mode = orb.dataset.murBreathColorMode;
+      return mode === 'protocol' || sessionActive(page)
+        ? currentProtocolRGB()
+        : neuroFlexRGB();
+    }
+    function snapColor(color){
+      orb.style.setProperty('--mur-breath-live-rgb', color.join(','));
+      displayColor = [...color];
+      fromColor = [...color];
+      toColor = [...color];
+      changedAt = 0;
+    }
     function syncTarget(now = performance.now()){
-      const active = sessionActive(page);
-      if (!displayColor) {
-        const base = kisBaseRGB();
-        displayColor = [...base];
-        fromColor = [...base];
-        toColor = [...base];
+      const isOpen = page.classList.contains('active');
+      const target = targetRGB();
+      // À chaque entrée sur Respiration, la nouvelle tendance est immédiate.
+      // Pendant que la page reste ouverte, tout changement de zone s'anime.
+      if (!displayColor || (isOpen && !pageWasActive)) snapColor(target);
+      else if (!toColor || target.some((v,i) => v !== toColor[i])) {
+        beginColorChange(target,now);
+        orb.style.setProperty('--mur-breath-live-rgb',target.join(','));
       }
-      if (active && !lastActive) beginColorChange(currentProtocolRGB(), now);
-      if (!active && lastActive) beginColorChange(kisBaseRGB(), now);
-      lastActive = active;
+      pageWasActive = isOpen;
     }
 
     document.getElementById('protocolSelect')?.addEventListener('change', () => beginColorChange(currentProtocolRGB()));
@@ -5899,7 +5916,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         queueMicrotask(() => beginColorChange(sessionActive(page) ? currentProtocolRGB() : currentProtocolRGB()));
       }
     }, true);
-    window.addEventListener('storage', () => beginColorChange(kisBaseRGB()));
+    window.addEventListener('storage', () => { if (orb.dataset.murBreathColorMode !== 'protocol' && !sessionActive(page)) beginColorChange(neuroFlexRGB()); });
 
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     function renderFrame(ts){
@@ -5917,7 +5934,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, size, size);
 
-      const baseColor = (!displayColor || !toColor) ? kisBaseRGB() : toColor;
+      const baseColor = (!displayColor || !toColor) ? neuroFlexRGB() : toColor;
       if (!displayColor) {
         displayColor = [...baseColor];
         fromColor = [...baseColor];
@@ -5972,7 +5989,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       ctx.globalCompositeOperation = 'source-over';
     }
 
-    beginColorChange(kisBaseRGB(), 0);
+    beginColorChange(neuroFlexRGB(), 0);
     requestAnimationFrame(renderFrame);
   }
 
