@@ -1,4 +1,5 @@
-/* M.U.R. V20.2 — Rappels multiples synchronisés entre appareils + statistiques.
+/* M.U.R. V20.3 — Affichage NeuroFlex devant l'empreinte + rappel dans l'app ouverte.
+ * Base : V20.2, rappels multiples synchronisés et statistiques inchangés.
  * Toutes les heures sont communes aux appareils connectés au même compte.
  * Chaque appareil garde son abonnement Push et ses permissions propres.
  * Ce fichier conserve les questions « Ici & Maintenant », les réponses rapides
@@ -52,6 +53,12 @@
   }
   function timeLabel(minutes){return `${String(Math.floor(minutes/60)).padStart(2,'0')}:${String(minutes%60).padStart(2,'0')}`;}
   let selectedTimes=initialTimes();
+  // Les horaires actifs restent ceux réellement enregistrés, même lors d'une édition non sauvegardée.
+  let activeReminderTimes=[...selectedTimes];
+  let activeScheduleVersion='local';
+  let devicePushSubscribed=false;
+  const FOREGROUND_STORE='mur-neuroflex-foreground-slots-v203:';
+  const seenForegroundSlots=new Set();
   let scheduleDirty=false; // Protège les modifications non encore enregistrées.
   function persistTimes(){localStorage.setItem(LOCAL_TIMES,JSON.stringify(selectedTimes));}
   function renderTimes(){
@@ -92,6 +99,7 @@
     const source=(Array.isArray(data.reminder_minutes)&&data.reminder_minutes.length)
       ? data.reminder_minutes : [Number(data.local_hour)*60];
     const times=normalizeTimes(source);
+    if(times.length && data.schedule_version)activeScheduleVersion=String(data.schedule_version);
     return times.length?times:null;
   }
   async function saveSubscription(sub,enabled=true){
@@ -126,6 +134,8 @@
     if(syncError)throw Error('Programme enregistré ici mais synchronisation impossible : '+syncError.message);
     if(!updated?.length)throw Error('Aucun appareil synchronisé : vérifiez les droits de votre compte Supabase.');
     scheduleDirty=false;
+    activeReminderTimes=[...times];
+    activeScheduleVersion=schedule_version;
     persistTimes();
     localStorage.setItem('mur-daily-hour',String(Math.floor(times[0]/60)));
     return updated.length;
@@ -170,6 +180,7 @@
     if(isPushSupported()){
       try{subscribed=Boolean(await currentSubscription());}catch(e){}
     }
+    devicePushSubscribed=subscribed;
     yes.hidden=subscribed;no.hidden=!subscribed;
     const save=$('mur-daily-save');if(save)save.disabled=!subscribed;
   }
@@ -179,6 +190,7 @@
       const times=await fetchAccountSchedule();
       if(times){
         selectedTimes=times;
+        activeReminderTimes=[...times];
         persistTimes();
         localStorage.setItem('mur-daily-hour',String(Math.floor(times[0]/60)));
         renderTimes();
@@ -231,6 +243,47 @@
     });
     renderTimes();updateButtons();
   }
+  // Quand l'application est ouverte, iOS peut ne pas montrer la bannière Push.
+  // On affiche donc la même question directement dans l'application à l'heure programmée.
+  // Le Push du Service Worker reste chargé des rappels lorsque l'app est en arrière-plan.
+  function parisClock(){
+    const parts=new Intl.DateTimeFormat('en-GB',{
+      timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit',
+      hour:'2-digit',minute:'2-digit',hourCycle:'h23'
+    }).formatToParts(new Date());
+    const p=Object.fromEntries(parts.filter(x=>x.type!=='literal').map(x=>[x.type,x.value]));
+    return {day:`${p.year}-${p.month}-${p.day}`,minute:Number(p.hour)*60+Number(p.minute)};
+  }
+  function scheduledSlotKey(clock){
+    return `${clock.day}|${clock.minute}|${activeScheduleVersion}`;
+  }
+  function markScheduledSlot(clock){
+    const key=scheduledSlotKey(clock);
+    if(seenForegroundSlots.has(key))return false;
+    const user=currentUser();
+    const storageKey=FOREGROUND_STORE+(user?.id||'guest');
+    try{
+      const stored=JSON.parse(localStorage.getItem(storageKey)||'[]');
+      const records=Array.isArray(stored)?stored:[];
+      if(records.includes(key)){seenForegroundSlots.add(key);return false;}
+      localStorage.setItem(storageKey,JSON.stringify([...records.slice(-95),key]));
+    }catch(e){console.warn('[MUR V20.3] Mémorisation du créneau :',e);}
+    seenForegroundSlots.add(key);
+    return true;
+  }
+  function checkForegroundReminder(){
+    if(document.hidden || !currentUser() || !devicePushSubscribed || $('mur-daily-question'))return;
+    const clock=parisClock();
+    if(!activeReminderTimes.includes(clock.minute))return;
+    if(!markScheduledSlot(clock))return;
+    showQuestion(dailyIndex(clock.day));
+  }
+  function startForegroundReminders(){
+    // Contrôle léger, actif uniquement lorsque M.U.R. est visible à l'écran.
+    window.setInterval(checkForegroundReminder,10_000);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkForegroundReminder();});
+    window.setTimeout(checkForegroundReminder,1_500);
+  }
   function hideIntroductionForNotification(){
     const panel=$('presentation');if(!panel)return;
     panel.querySelectorAll('video').forEach(v=>{try{v.pause();}catch(e){}});
@@ -245,9 +298,11 @@
   }
   function showQuestion(index){
     const q=Number.isInteger(index)&&index>=0&&index<4?index:dailyIndex();
+    const now=parisClock();
+    if(activeReminderTimes.includes(now.minute))markScheduledSlot(now);
     if($('mur-daily-question'))$('mur-daily-question').remove();
     const veil=document.createElement('div');veil.id='mur-daily-question';veil.setAttribute('role','dialog');veil.setAttribute('aria-modal','true');
-    veil.style.cssText='position:fixed;inset:0;background:#05101be8;z-index:130000;display:grid;place-items:center;padding:16px';
+    veil.style.cssText='position:fixed;inset:0;background:#05101be8;z-index:2147483500;display:grid;place-items:center;padding:16px';
     const card=document.createElement('div');card.style.cssText='width:min(100%,410px);max-height:90dvh;overflow:auto;background:linear-gradient(145deg,#153d58,#071827);border:1px solid #a7dcee77;color:#fff;border-radius:23px;padding:23px;box-shadow:0 20px 55px #0009;font-family:system-ui';
     card.innerHTML=`<div style="font-size:11px;letter-spacing:.13em;color:#a3d9f3">NEUROFLEX · ICI & MAINTENANT</div>
       <h2 style="margin:13px 0;font-size:25px">${labels[q]}</h2>
@@ -463,6 +518,7 @@
     handleDailyOpen();
     // Lire les horaires communs au compte dès que la session est chargée.
     setTimeout(loadRemoteSchedule, 600);
+    startForegroundReminders();
     // Au retour depuis un autre appareil, afficher le programme le plus récent.
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadRemoteSchedule();});
     window.addEventListener('pageshow',loadRemoteSchedule);
