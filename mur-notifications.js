@@ -1,4 +1,4 @@
-/* M.U.R. V20.5 — Points des statistiques synchronisés aux couleurs des réponses
+/* M.U.R. V20.6 — Points des statistiques ET historique récent aux couleurs des réponses
  * Fenêtre NeuroFlex graphique + alternance des 4 thèmes à chaque rappel.
  * Base : V20.2, rappels multiples synchronisés et statistiques inchangés.
  * Toutes les heures sont communes aux appareils connectés au même compte.
@@ -402,6 +402,53 @@
   ];
   const questionAccents=['#f5b76c','#6dc8ed','#a0d7af','#ec8b88'];
   const levelColors=['#73b7ee','#64c4da','#70cba8','#f2bd75','#ef8684'];
+
+  // Même palette dans « Historique récent » que dans la question et le graphique.
+  // Fonctionne aussi pour les anciennes réponses enregistrées sans couleur.
+  function historyNeuroflexColor(item){
+    if(!item || item.type!=='daily')return null;
+    const q=labels.findIndex(label=>item.title==='NeuroFlex · '+label);
+    if(q<0)return null;
+    const v=options[q].indexOf(String(item.detail||''));
+    return v>=0 ? {color:levelColors[v],value:v,label:options[q][v]} : null;
+  }
+  function applyRecentHistoryColors(){
+    let historyItems;
+    try{historyItems=JSON.parse(localStorage.getItem('murHistory')||'[]');}
+    catch(_){return;}
+    if(!Array.isArray(historyItems))return;
+    let changed=false;
+    historyItems.forEach(item=>{
+      const match=historyNeuroflexColor(item);
+      if(match && item.color!==match.color){item.color=match.color;changed=true;}
+    });
+    if(changed){
+      try{localStorage.setItem('murHistory',JSON.stringify(historyItems));}
+      catch(e){console.warn('[MUR] Couleurs de l’historique :',e);}
+    }
+    const list=$('historyList');
+    if(!list)return;
+    const rows=list.querySelectorAll('.history-line');
+    rows.forEach((row,index)=>{
+      const match=historyNeuroflexColor(historyItems[index]);
+      if(!match)return;
+      const marker=row.querySelector('span:last-child');
+      if(!marker)return;
+      marker.style.color=match.color;
+      marker.textContent='●';
+      marker.setAttribute('aria-label',`NeuroFlex : niveau ${match.value+1} sur 5 (${match.label})`);
+    });
+  }
+  function watchRecentHistoryColors(){
+    const list=$('historyList');
+    if(!list)return;
+    if(typeof MutationObserver!=='undefined'){
+      const observer=new MutationObserver(applyRecentHistoryColors);
+      observer.observe(list,{childList:true});
+    }
+    applyRecentHistoryColors();
+  }
+
   const questionIcons=[
     '<path d="M24 5 11 23h11l-3 17 15-23H23z"/>',
     '<path d="M5 13c6-6 11 6 17 0s11 6 17 0"/><path d="M5 24c6-6 11 6 17 0s11 6 17 0"/><path d="M5 35c6-6 11 6 17 0s11 6 17 0"/>',
@@ -620,7 +667,7 @@
     // Chaque action apparaît dans l'historique général, même plusieurs fois par jour.
     if(typeof window.addHistory==='function'){
       window.addHistory({type:'daily',title:'NeuroFlex · '+labels[question],
-        detail:options[question][value],minutes:0});
+        detail:options[question][value],color:levelColors[value],minutes:0});
     }
     activeStatsQuestion=question;
     localStorage.removeItem(LOCAL_Q);
@@ -648,6 +695,7 @@
     sessionStorage.removeItem(LOCAL_Q);
   }
   async function boot(){
+    watchRecentHistoryColors();
     mountSettings();
     ensureDailyStatsPanel();
     renderDailyStats();
