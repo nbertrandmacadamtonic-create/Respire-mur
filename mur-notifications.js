@@ -1,4 +1,5 @@
-/* M.U.R. V20.4 — Fenêtre NeuroFlex graphique + alternance des 4 thèmes à chaque rappel.
+/* M.U.R. V20.5 — Points des statistiques synchronisés aux couleurs des réponses
+ * Fenêtre NeuroFlex graphique + alternance des 4 thèmes à chaque rappel.
  * Base : V20.2, rappels multiples synchronisés et statistiques inchangés.
  * Toutes les heures sont communes aux appareils connectés au même compte.
  * Chaque appareil garde son abonnement Push et ses permissions propres.
@@ -558,7 +559,17 @@
       const circle=document.createElementNS(ns,'circle');
       circle.setAttribute('cx',x(i));circle.setAttribute('cy',y(e.value));
       circle.setAttribute('r',i===list.length-1?'5':'3.5');
-      circle.setAttribute('fill',i===list.length-1?'#b4fff0':'#57c4d3');svg.appendChild(circle);
+      // La couleur du point reprend exactement le niveau de réponse (1 à 5).
+      // Un ancien point garde sa propre couleur, même si le niveau récent a changé.
+      const level=Number(e.value);
+      const pointColor=Number.isInteger(level) && level>=0 && level<levelColors.length
+        ? levelColors[level] : '#d8e9f1';
+      circle.setAttribute('fill',pointColor);
+      if(i===list.length-1){
+        circle.setAttribute('stroke','#ffffff');
+        circle.setAttribute('stroke-width','1.5');
+      }
+      svg.appendChild(circle);
     });
     wrap.appendChild(svg);
     const note=document.createElement('div');note.style.cssText='font-size:10px;color:#a8cbd6;text-align:right';
