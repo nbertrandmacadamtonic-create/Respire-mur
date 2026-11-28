@@ -1,4 +1,4 @@
-/* M.U.R. V20.3 — Affichage NeuroFlex devant l'empreinte + rappel dans l'app ouverte.
+/* M.U.R. V20.4 — Fenêtre NeuroFlex graphique + alternance des 4 thèmes à chaque rappel.
  * Base : V20.2, rappels multiples synchronisés et statistiques inchangés.
  * Toutes les heures sont communes aux appareils connectés au même compte.
  * Chaque appareil garde son abonnement Push et ses permissions propres.
@@ -23,9 +23,33 @@
   const client = () => window.MURCloud?.client;
   const currentUser = () => window.MURCloud?.getUser?.();
   const dateLocal = () => {const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
-  function dailyIndex(day = dateLocal()) {
+  function dayNumber(day){
     const [y,m,d] = day.split('-').map(Number);
-    return ((Math.floor(Date.UTC(y,m-1,d)/86400000)%4)+4)%4;
+    return Math.floor(Date.UTC(y,m-1,d)/86400000);
+  }
+  function dailyIndex(day = dateLocal()) {
+    return ((dayNumber(day)%4)+4)%4;
+  }
+  // Même séquence que mur-daily-push V20.4 : chaque créneau suit le précédent,
+  // y compris lors du passage au lendemain, si le programme reste inchangé.
+  function scheduledQuestion(day, minute, times = activeReminderTimes){
+    const slots=normalizeTimes(times);
+    const idx=slots.indexOf(minute);
+    if(idx<0 || !slots.length)return dailyIndex(day);
+    const sequence=dayNumber(day)*slots.length+idx;
+    return ((sequence%4)+4)%4;
+  }
+  const LAST_MANUAL_Q='mur-neuroflex-next-manual-v204:';
+  function nextManualQuestion(){
+    const key=LAST_MANUAL_Q+(currentUser()?.id||'guest');
+    let q=dailyIndex();
+    try{
+      const previous=localStorage.getItem(key);
+      const raw=previous===null?NaN:Number(previous);
+      if(Number.isInteger(raw)&&raw>=0&&raw<4)q=raw;
+      localStorage.setItem(key,String((q+1)%4));
+    }catch(_){}
+    return q;
   }
   function isPushSupported() {
     return ('serviceWorker' in navigator) && ('PushManager' in window) && ('Notification' in window) && isSecureContext;
@@ -276,7 +300,7 @@
     const clock=parisClock();
     if(!activeReminderTimes.includes(clock.minute))return;
     if(!markScheduledSlot(clock))return;
-    showQuestion(dailyIndex(clock.day));
+    showQuestion(scheduledQuestion(clock.day,clock.minute));
   }
   function startForegroundReminders(){
     // Contrôle léger, actif uniquement lorsque M.U.R. est visible à l'écran.
@@ -296,28 +320,130 @@
     if(typeof window.switchPageDirect==='function')window.switchPageDirect('home');
     else if(typeof window.showPage==='function')window.showPage('home');
   }
+  // Habillage isolé de la fenêtre : aucune modification aux styles de l'accueil.
+  function ensureQuestionStyles(){
+    if($('mur-nf-visual-v204'))return;
+    const st=document.createElement('style');st.id='mur-nf-visual-v204';
+    st.textContent=`
+      #mur-daily-question{position:fixed;inset:0;z-index:2147483500;display:grid;
+        place-items:center;padding:14px;background:rgba(3,11,23,.89);backdrop-filter:blur(9px);
+        -webkit-backdrop-filter:blur(9px);color:#fff}
+      #mur-daily-question .mur-nf-card{--mur-nf-accent:#71c8e8;position:relative;overflow-y:auto;
+        overflow-x:hidden;width:min(100%,415px);max-height:94dvh;padding:17px 19px 15px;
+        border-radius:25px;border:1px solid #91c6d45a;
+        background:radial-gradient(ellipse at 50% -12%,color-mix(in srgb,var(--mur-nf-accent) 16%,#16364b),transparent 65%),
+        linear-gradient(155deg,#17384b 0%,#0b2235 56%,#071624 100%);
+        box-shadow:0 25px 85px #000b, inset 0 1px #ffffff18;font-family:system-ui,-apple-system,sans-serif}
+      #mur-daily-question .mur-nf-card:focus{outline:none}
+      #mur-daily-question .mur-nf-card::before{content:'';position:absolute;inset:0 0 auto;
+        height:2px;background:linear-gradient(90deg,transparent,var(--mur-nf-accent),transparent)}
+      #mur-daily-question .mur-nf-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+      #mur-daily-question .mur-nf-kicker{font-size:9px;letter-spacing:.18em;font-weight:850;color:#b5e2ef}
+      #mur-daily-question .mur-nf-pill{border:1px solid #ffffff32;border-radius:100px;
+        background:#ffffff09;padding:5px 9px;color:#bdd8e4;font-size:9px;letter-spacing:.05em}
+      #mur-daily-question .mur-nf-orbit{height:102px;display:grid;place-items:center;position:relative;margin:5px auto 0}
+      #mur-daily-question .mur-nf-orbit::before{content:'';position:absolute;width:114px;height:114px;
+        border-radius:50%;border:1px solid #ffffff20;box-shadow:0 0 0 10px #ffffff04,0 0 0 22px #ffffff04}
+      #mur-daily-question .mur-nf-orbit::after{content:'';position:absolute;width:126px;height:50px;
+        border:1px solid color-mix(in srgb,var(--mur-nf-accent) 50%,transparent);border-radius:50%;
+        transform:rotate(-22deg);pointer-events:none}
+      #mur-daily-question .mur-nf-orb{width:84px;height:84px;border-radius:50%;position:relative;z-index:1;
+        display:grid;place-items:center;
+        background:radial-gradient(circle at 33% 27%,#ffffff64 0%,transparent 18%),
+          radial-gradient(circle at 32% 25%,color-mix(in srgb,var(--mur-nf-accent) 83%,white) 0%,
+          color-mix(in srgb,var(--mur-nf-accent) 55%,#204c6a) 40%,#102c40 80%);
+        box-shadow:inset -11px -13px 24px #00162690,inset 5px 4px 17px #ffffff38,
+          0 0 27px color-mix(in srgb,var(--mur-nf-accent) 33%,transparent);}
+      #mur-daily-question .mur-nf-orb svg{width:38px;height:38px;fill:none;stroke:#fff;
+        stroke-width:2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 4px #0006)}
+      #mur-daily-question .mur-nf-topic{text-align:center;font-size:23px;font-weight:800;
+        letter-spacing:-.025em;line-height:1.16;margin:5px 0 5px;color:#f6fbff}
+      #mur-daily-question .mur-nf-prompt{text-align:center;font-size:13px;line-height:1.42;
+        color:#d2e3eb;margin:0 auto 12px;max-width:310px}
+      #mur-daily-question .mur-nf-spectrum{display:flex;gap:5px;margin:0 0 7px;align-items:center;height:6px}
+      #mur-daily-question .mur-nf-spectrum span{flex:1;height:5px;border-radius:99px;background:var(--mur-nf-level)}
+      #mur-daily-question .mur-nf-hint{font-size:10px;letter-spacing:.07em;color:#a9c6d3;
+        margin:0 0 8px;text-align:left;font-weight:700}
+      #mur-daily-question .mur-nf-answers{display:grid;gap:6px}
+      #mur-daily-question .mur-nf-choice{display:flex;align-items:center;gap:12px;width:100%;
+        min-height:44px;text-align:left;padding:7px 10px 7px 8px;border-radius:12px;
+        color:#f5fcff;background:#ffffff0e;border:1px solid #a5d6e63b;
+        font-size:13px;font-weight:650;cursor:pointer;transition:background .12s,border-color .12s}
+      #mur-daily-question .mur-nf-choice:active,#mur-daily-question .mur-nf-choice:focus-visible{
+        background:#ffffff26;border-color:var(--mur-nf-level);outline:2px solid var(--mur-nf-level);outline-offset:1px}
+      #mur-daily-question .mur-nf-choice:disabled{opacity:.6;cursor:default}
+      #mur-daily-question .mur-nf-choice-line{width:4px;align-self:stretch;max-height:31px;min-height:24px;
+        border-radius:8px;background:var(--mur-nf-level);box-shadow:0 0 12px var(--mur-nf-level)}
+      #mur-daily-question .mur-nf-choice-number{display:grid;place-items:center;width:23px;height:23px;
+        border-radius:50%;border:1px solid var(--mur-nf-level);font-size:11px;
+        font-weight:800;color:var(--mur-nf-level);background:#ffffff08;flex-shrink:0}
+      #mur-daily-question .mur-nf-choice-label{flex:1}
+      #mur-daily-question .mur-nf-choice-chevron{font-size:18px;color:#b6d2df;font-weight:400}
+      #mur-daily-question .mur-nf-bottom{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-top:9px}
+      #mur-daily-question .mur-nf-later{padding:7px 10px;background:transparent;border:1px solid #ffffff32;
+        color:#c8dce8;border-radius:10px;font-size:12px;min-height:36px}
+      #mur-daily-question .mur-nf-info{font-size:10px;color:#a7c9d7;text-align:right;line-height:1.35}
+      #mur-daily-question #mur-daily-answer-status{font-size:11px;color:#bddded;line-height:1.35;margin:6px 0 0}
+      @media(max-height:670px){#mur-daily-question .mur-nf-orbit{height:82px}
+        #mur-daily-question .mur-nf-orb{width:70px;height:70px}
+        #mur-daily-question .mur-nf-orbit::before{width:96px;height:96px}
+        #mur-daily-question .mur-nf-orbit::after{width:107px}
+        #mur-daily-question .mur-nf-topic{font-size:21px}}
+      @media(prefers-reduced-motion:reduce){#mur-daily-question .mur-nf-choice{transition:none}}
+    `;
+    document.head.appendChild(st);
+  }
+  const questionPrompts=[
+    'Quel est votre niveau d’énergie en ce moment ?',
+    'Comment ressentez-vous votre respiration, ici et maintenant ?',
+    'Comment décririez-vous votre activité mentale ?',
+    'Quelles sensations percevez-vous dans votre corps ?'
+  ];
+  const questionAccents=['#f5b76c','#6dc8ed','#a0d7af','#ec8b88'];
+  const levelColors=['#73b7ee','#64c4da','#70cba8','#f2bd75','#ef8684'];
+  const questionIcons=[
+    '<path d="M24 5 11 23h11l-3 17 15-23H23z"/>',
+    '<path d="M5 13c6-6 11 6 17 0s11 6 17 0"/><path d="M5 24c6-6 11 6 17 0s11 6 17 0"/><path d="M5 35c6-6 11 6 17 0s11 6 17 0"/>',
+    '<path d="M13 15a12 12 0 0 1 22 0c6 4 5 12-1 15a10 10 0 0 1-10 8 10 10 0 0 1-10-8c-6-3-7-11-1-15z"/><path d="M19 16c-4 5 3 8 0 13M29 16c4 5-3 8 0 13M24 11v23"/>',
+    '<circle cx="24" cy="9" r="5"/><path d="M16 42V27l-7 7M32 42V27l7 7M14 19l10-5 10 5v13H14z"/>'
+  ];
   function showQuestion(index){
-    const q=Number.isInteger(index)&&index>=0&&index<4?index:dailyIndex();
+    const q=Number.isInteger(index)&&index>=0&&index<4?index:nextManualQuestion();
     const now=parisClock();
     if(activeReminderTimes.includes(now.minute))markScheduledSlot(now);
-    if($('mur-daily-question'))$('mur-daily-question').remove();
-    const veil=document.createElement('div');veil.id='mur-daily-question';veil.setAttribute('role','dialog');veil.setAttribute('aria-modal','true');
-    veil.style.cssText='position:fixed;inset:0;background:#05101be8;z-index:2147483500;display:grid;place-items:center;padding:16px';
-    const card=document.createElement('div');card.style.cssText='width:min(100%,410px);max-height:90dvh;overflow:auto;background:linear-gradient(145deg,#153d58,#071827);border:1px solid #a7dcee77;color:#fff;border-radius:23px;padding:23px;box-shadow:0 20px 55px #0009;font-family:system-ui';
-    card.innerHTML=`<div style="font-size:11px;letter-spacing:.13em;color:#a3d9f3">NEUROFLEX · ICI & MAINTENANT</div>
-      <h2 style="margin:13px 0;font-size:25px">${labels[q]}</h2>
-      <p style="line-height:1.5">Comment vous situez-vous maintenant ?</p>
-      <div id="mur-daily-options" style="display:grid;gap:9px"></div>
-      <p id="mur-daily-answer-status" role="status" style="font-size:12px"></p>
-      <button id="mur-daily-later" type="button" style="margin-top:15px;background:transparent;color:#fff;border:1px solid #ffffff66;border-radius:11px;padding:10px 16px">Plus tard</button>`;
+    $('mur-daily-question')?.remove();
+    ensureQuestionStyles();
+    const veil=document.createElement('div');veil.id='mur-daily-question';
+    veil.setAttribute('role','dialog');veil.setAttribute('aria-modal','true');
+    veil.setAttribute('aria-labelledby','mur-nf-heading');
+    const card=document.createElement('div');card.className='mur-nf-card';
+    card.style.setProperty('--mur-nf-accent',questionAccents[q]);
+    card.tabIndex=-1;
+    card.innerHTML=`
+      <div class="mur-nf-top"><span class="mur-nf-kicker">M.U.R. · NEUROFLEX</span><span class="mur-nf-pill">ICI & MAINTENANT</span></div>
+      <div class="mur-nf-orbit" aria-hidden="true"><div class="mur-nf-orb"><svg viewBox="0 0 48 48">${questionIcons[q]}</svg></div></div>
+      <h2 class="mur-nf-topic" id="mur-nf-heading">${labels[q]}</h2>
+      <p class="mur-nf-prompt">${questionPrompts[q]}</p>
+      <div class="mur-nf-spectrum" aria-hidden="true">${levelColors.map(c=>`<span style="--mur-nf-level:${c}"></span>`).join('')}</div>
+      <p class="mur-nf-hint">CHOISISSEZ LE RESSENTI LE PLUS PROCHE</p>
+      <div id="mur-daily-options" class="mur-nf-answers" role="group" aria-label="Réponses pour ${labels[q]}"></div>
+      <p id="mur-daily-answer-status" role="status" aria-live="polite"></p>
+      <div class="mur-nf-bottom"><button id="mur-daily-later" class="mur-nf-later" type="button">Plus tard</button>
+      <span class="mur-nf-info">Votre réponse alimente<br>votre suivi personnel</span></div>`;
     veil.appendChild(card);document.body.append(veil);
     const wrap=$('mur-daily-options');
     for(let value=0;value<5;value++){
-      const b=document.createElement('button');b.type='button';b.textContent=options[q][value];
-      b.style.cssText='min-height:48px;background:#234a66;color:#fff;border:1px solid #a6d8eb55;border-radius:12px;padding:10px 15px;font-size:15px;text-align:left;cursor:pointer';
+      const b=document.createElement('button');b.type='button';b.className='mur-nf-choice';
+      b.style.setProperty('--mur-nf-level',levelColors[value]);
+      const line=document.createElement('span');line.className='mur-nf-choice-line';line.setAttribute('aria-hidden','true');
+      const n=document.createElement('span');n.className='mur-nf-choice-number';n.textContent=String(value+1);n.setAttribute('aria-hidden','true');
+      const label=document.createElement('span');label.className='mur-nf-choice-label';label.textContent=options[q][value];
+      const arrow=document.createElement('span');arrow.className='mur-nf-choice-chevron';arrow.textContent='›';arrow.setAttribute('aria-hidden','true');
+      b.append(line,n,label,arrow);
       b.addEventListener('click',()=>submit(q,value));wrap.appendChild(b);
     }
     $('mur-daily-later').addEventListener('click',()=>veil.remove());
+    card.focus({preventScroll:true});
   }
   // V20.1 — Journal détaillé. Chaque réponse est un événement indépendant.
   // La table historique mur_daily_answers (une ligne par jour) est conservée
@@ -540,5 +666,5 @@
     }
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
-  window.MURDaily={showToday:()=>showQuestion(dailyIndex()),questionIndex:dailyIndex,refreshStats:renderDailyStats};
+  window.MURDaily={showToday:()=>showQuestion(nextManualQuestion()),questionIndex:dailyIndex,refreshStats:renderDailyStats};
 })();
