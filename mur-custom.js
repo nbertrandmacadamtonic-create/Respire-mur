@@ -3130,6 +3130,9 @@ if (typeof window.installPresentationFallback !== 'function') {
    e.preventDefault();e.stopImmediatePropagation();
    if(next){if(typeof openTestStep==='function')openTestStep('now');return;}
    if(thumb){
+      // V238 : la miniature ki.S ouvre directement la carte plein écran.
+      if(window.MUR_PROFILE_CARD_V97 && window.MUR_PROFILE_CARD_V97.open())return;
+      // Repli uniquement si la visionneuse n'est pas encore disponible.
       if(typeof resultStepOpen!=='undefined')resultStepOpen.kis=true;
       const block=document.getElementById('resultKisBlock');if(block)block.classList.add('open');
       if(typeof renderResultStepDetails==='function')renderResultStepDetails();
@@ -3311,7 +3314,11 @@ if (typeof window.installPresentationFallback !== 'function') {
   if(window.MUR_PROFILE_CARD_V97)return;
   const names={pose:'Le Posé',funambule:'Le Funambule',fonceur:'Le Fonceur',pose_funambule:'Le Posé–Funambule',pose_fonceur:'Le Posé–Fonceur',funambule_fonceur:'Le Funambule–Fonceur',equilibre:'L’Équilibré'};
   const legacy=n=>n>=8?'pose':n>2?'pose_funambule':n<=-8?'fonceur':n<-2?'funambule_fonceur':'funambule';
-  const read=()=>{try{return JSON.parse(localStorage.getItem('murKis')||'null')}catch(_){return null}};
+  const read=()=>{
+    try{const k=JSON.parse(localStorage.getItem('murKis')||'null');if(k)return k}catch(_){}
+    // Résultat ki.S qui vient juste d'être calculé, avant persistance éventuelle.
+    try{return typeof kisResult!=='undefined' ? kisResult : null}catch(_){return null}
+  };
   let current=null, side='recto', previousFocus=null;
   const modal=document.createElement('section');
   modal.id='mur-v97-profile-modal';
@@ -3319,7 +3326,7 @@ if (typeof window.installPresentationFallback !== 'function') {
   modal.setAttribute('aria-label','Carte de mon profil ki.S');
   modal.setAttribute('aria-hidden','true');
   modal.hidden=true;
-  modal.innerHTML=`<div class="mur-v97-inner"><div class="mur-v97-header"><button type="button" data-v97-back>← Mon profil</button><strong class="mur-v97-title"></strong><span aria-hidden="true"></span></div><button type="button" class="mur-v97-image-button" data-v97-flip aria-label="Retourner la carte"><img class="mur-v97-image" alt="Carte ki.S"></button><div class="mur-v97-footer"><button type="button" data-v97-flip class="mur-v97-flip">Voir le verso</button></div></div>`;
+  modal.innerHTML=`<div class="mur-v97-inner"><div class="mur-v97-header"><button type="button" data-v97-back>← Retour</button><strong class="mur-v97-title"></strong><span aria-hidden="true"></span></div><button type="button" class="mur-v97-image-button" data-v97-flip aria-label="Retourner la carte"><img class="mur-v97-image" alt="Carte ki.S"></button><div class="mur-v97-footer"><button type="button" data-v97-flip class="mur-v97-flip">Voir le verso</button></div></div>`;
   const style=document.createElement('style');style.id='mur-v97-profile-css';style.textContent=`
     #mur-v90-profile-card .mur-v90-profile[data-mur-v95-open]{cursor:pointer;transition:border-color .2s,box-shadow .2s;position:relative}
     #mur-v90-profile-card .mur-v90-profile[data-mur-v95-open]:hover{border-color:rgba(140,226,229,.77);box-shadow:0 0 17px rgba(82,170,193,.12)}
@@ -3358,10 +3365,8 @@ if (typeof window.installPresentationFallback !== 'function') {
   }
   function close(){
     modal.hidden=true;modal.setAttribute('aria-hidden','true');current=null;
-    // Conserver la navigation Réglages, même si le contenu a été mis à jour.
-    if(document.getElementById('settings') && !document.getElementById('settings').classList.contains('active') && typeof window.showPage==='function'){
-      window.showPage('settings');
-    }
+    // V238 : retrouver exactement l'écran d'origine (Résultats ou Réglages),
+    // sans forcer la navigation vers Réglages à la fermeture.
     if(previousFocus?.isConnected && typeof previousFocus.focus==='function')previousFocus.focus({preventScroll:true});
   }
   function flip(){if(!current)return;side=side==='recto'?'verso':'recto';render()}
@@ -10930,4 +10935,92 @@ window.MUR_V216={version:216,fixes:['orbit-arrows-closer-and-dotted','respiratio
   });
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup,{once:true}); else setup();
   window.MUR_RECOMMENDED_RHYTHM_POPUP_V230={open,close};
+})();
+
+
+/* ======================================================================
+   M.U.R. V238 — Ki.S : cartes RECTO/VERSO vraiment en pleine page.
+   - La miniature du résultat ouvre immédiatement la visionneuse V97.
+   - La carte exploite tout l'écran iPhone / iPad / ordinateur.
+   - Le bouton de retour revient à l'écran d'origine.
+   - Aucun changement des tests, de la donnée ki.S ou de NeuroFlex.
+   ====================================================================== */
+(function(){
+  'use strict';
+  if(document.getElementById('mur-kis-fullpage-v238'))return;
+  const st=document.createElement('style');
+  st.id='mur-kis-fullpage-v238';
+  st.textContent=`
+    #mur-v97-profile-modal{
+      inset:0!important;
+      width:100vw!important;
+      width:100dvw!important;
+      height:100vh!important;
+      height:100dvh!important;
+      padding:calc(6px + env(safe-area-inset-top,0px)) 6px calc(6px + env(safe-area-inset-bottom,0px))!important;
+      border:0!important;
+      border-radius:0!important;
+      background:#071320!important;
+      box-sizing:border-box!important;
+      overflow:hidden!important;
+    }
+    #mur-v97-profile-modal .mur-v97-inner{
+      width:100%!important;
+      max-width:none!important;
+      height:100%!important;
+      max-height:none!important;
+      min-height:0!important;
+      gap:5px!important;
+      padding:0!important;
+      box-sizing:border-box!important;
+    }
+    #mur-v97-profile-modal .mur-v97-header{
+      width:100%!important;
+      flex:0 0 auto!important;
+      min-height:42px!important;
+      margin:0!important;
+    }
+    #mur-v97-profile-modal .mur-v97-image-button{
+      width:100%!important;
+      max-width:none!important;
+      height:auto!important;
+      max-height:none!important;
+      min-height:0!important;
+      flex:1 1 0%!important;
+      padding:0!important;
+      margin:0!important;
+      overflow:hidden!important;
+      touch-action:manipulation;
+      -webkit-tap-highlight-color:transparent;
+    }
+    #mur-v97-profile-modal .mur-v97-image{
+      display:block!important;
+      width:100%!important;
+      max-width:100%!important;
+      height:100%!important;
+      max-height:100%!important;
+      min-height:0!important;
+      object-fit:contain!important;
+      object-position:center center!important;
+      border-radius:5px!important;
+      box-shadow:none!important;
+    }
+    #mur-v97-profile-modal .mur-v97-footer{
+      width:100%!important;
+      flex:0 0 auto!important;
+      padding:2px 0 0!important;
+    }
+    #mur-v97-profile-modal [data-v97-back],
+    #mur-v97-profile-modal .mur-v97-flip{
+      min-height:43px!important;
+      touch-action:manipulation;
+    }
+    @media (orientation:landscape) and (max-height:550px){
+      #mur-v97-profile-modal{padding-top:3px!important;padding-bottom:3px!important;}
+      #mur-v97-profile-modal .mur-v97-header{min-height:34px!important;}
+      #mur-v97-profile-modal [data-v97-back],
+      #mur-v97-profile-modal .mur-v97-flip{min-height:34px!important;}
+    }
+  `;
+  document.head.appendChild(st);
 })();
