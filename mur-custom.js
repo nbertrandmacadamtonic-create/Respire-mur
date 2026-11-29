@@ -1897,7 +1897,7 @@ if (typeof window.installPresentationFallback !== 'function') {
       .mur-five-target{position:absolute;display:flex;align-items:center;justify-content:center;transform:translate(-50%,-50%);width:104px;height:104px;border:0;border-radius:50%;color:#fff;background:transparent;cursor:pointer;pointer-events:auto;opacity:0;transition:opacity .25s ease;touch-action:manipulation;-webkit-tap-highlight-color:transparent;text-shadow:0 2px 8px #001c31;font-family:inherit;overflow:visible}
       .mur-five-target.ready{opacity:1}
       .mur-five-target .mur-five-icon{font-size:25px;line-height:1;font-weight:750;filter:drop-shadow(0 0 6px currentColor)}
-      .mur-five-target .mur-five-label{position:absolute;top:calc(100% + 7px);left:50%;transform:translateX(-50%);display:block;min-width:max-content;max-width:124px;padding:5px 9px;border-radius:10px;background:rgba(5,17,32,.90);border:1px solid rgba(255,255,255,.24);box-shadow:0 2px 12px rgba(0,0,0,.38);font-size:15px;font-weight:800;letter-spacing:.015em;line-height:1.2;text-align:center;white-space:nowrap;color:var(--mur-mini-label-color,#fff);text-shadow:0 1px 4px #000,0 0 12px var(--mur-mini-label-color,#fff);pointer-events:none}
+      .mur-five-target .mur-five-label{position:absolute;top:calc(100% + 7px);left:50%;transform:translateX(-50%);display:block;min-width:max-content;max-width:106px;padding:4.25px 7.65px;border-radius:8.5px;background:rgba(5,17,32,.90);border:1px solid rgba(255,255,255,.24);box-shadow:0 2px 12px rgba(0,0,0,.38);font-size:12.75px;font-weight:800;letter-spacing:.015em;line-height:1.2;text-align:center;white-space:nowrap;color:var(--mur-mini-label-color,#fff);text-shadow:0 1px 4px #000,0 0 12px var(--mur-mini-label-color,#fff);pointer-events:none}
       .mur-five-target[data-key="quick"]{--mur-mini-label-color:#ff677b}
       .mur-five-target[data-key="tests"]{--mur-mini-label-color:#60a5fa}
       .mur-five-target[data-key="breath"]{--mur-mini-label-color:#54e6a6}
@@ -1906,7 +1906,7 @@ if (typeof window.installPresentationFallback !== 'function') {
       .mur-five-target .mur-five-label{border-color:color-mix(in srgb,var(--mur-mini-label-color) 46%,transparent)!important;box-shadow:0 2px 12px rgba(0,0,0,.38),0 0 12px color-mix(in srgb,var(--mur-mini-label-color) 14%,transparent)!important;}
       .mur-five-target.is-locked{opacity:.50;filter:grayscale(.55)}
       .mur-five-target:focus-visible{outline:2px solid #fff;outline-offset:4px}
-      @media(max-width:370px){.mur-five-target .mur-five-label{font-size:13px;padding:4px 7px}.mur-five-target .mur-five-icon{font-size:22px}}
+      @media(max-width:370px){.mur-five-target .mur-five-label{font-size:11.05px;padding:3.4px 6px}.mur-five-target .mur-five-icon{font-size:19px}}
     `;
     document.head.appendChild(style);
     const layer=document.createElement('div');layer.className='mur-five-layer';
@@ -1958,18 +1958,24 @@ if (typeof window.installPresentationFallback !== 'function') {
       const rect=circle.getBoundingClientRect();
       const cx=rect.left+rect.width/2;
       const cy=rect.top+rect.height/2;
-      const radius=small?33:39;
-      const centerRadius=small?37:44;
-      // Adaptation à la place disponible autour de la sphère sur mobile.
+      // V243.1 : reduction proportionnelle de 15% du menu ouvert uniquement.
+      // Les positions ET le rayon des cinq boules diminuent ensemble.
+      // La sphere d'accueil fermee, la transition et NeuroFlex ne changent pas.
+      const MENU_SCALE=0.85;
+      const radius=(small?33:39)*MENU_SCALE;
+      const centerRadius=(small?37:44)*MENU_SCALE;
+      // Calcule le rayon orbital initial, puis applique la meme reduction.
+      // Ainsi les spheres basses ne touchent plus la barre NeuroFlex.
       const edge=Math.min(cx,w-cx,cy,h-cy);
-      const orbitR=Math.max(82,Math.min(small?119:147,edge-radius-10));
+      const initialOrbitR=Math.max(82,Math.min(small?119:147,edge-(small?33:39)-10));
+      const orbitR=initialOrbitR*MENU_SCALE;
       // Positionnement fixe : haut, gauche, droite, bas.
       const coords=[[cx,cy]];
       const offsets=[-Math.PI/2, Math.PI, 0, Math.PI/2];
       offsets.forEach(off=>coords.push([cx+Math.cos(off)*orbitR, cy+Math.sin(off)*orbitR]));
       coords.forEach((p,i)=>{
         const rr=i===0?centerRadius:radius;
-        buttons[i].style.left=p[0]+'px';buttons[i].style.top=p[1]+'px';buttons[i].style.width=(rr*2+14)+'px';buttons[i].style.height=(rr*2+14)+'px';
+        buttons[i].style.left=p[0]+'px';buttons[i].style.top=p[1]+'px';buttons[i].style.width=(rr*2+14*MENU_SCALE)+'px';buttons[i].style.height=(rr*2+14*MENU_SCALE)+'px';
       });
       return {coords,radius,centerRadius,orbitR,cx,cy};
     }
@@ -11035,7 +11041,7 @@ window.MUR_V216={version:216,fixes:['orbit-arrows-closer-and-dotted','respiratio
   }
   function sphere(cx,cy,size,color,spin){
     // Parametres STRICTEMENT identiques au V155 de la sphere Respiration.
-    const near=tint(color,.48),far=shade(color,.10),R=size*.40;
+    const near=tint(color,.48),far=shade(color,.10),R=size*.45; // V243.2 : +12,5 % de diamètre visible, sans modifier le conteneur
     const bg=ctx.createRadialGradient(cx,cy,size*.02,cx,cy,size*.50);
     bg.addColorStop(0,rgba(color,.15));bg.addColorStop(.52,rgba(color,.04));bg.addColorStop(1,rgba(color,0));
     ctx.fillStyle=bg;ctx.fillRect(cx-size*.5,cy-size*.5,size,size);
@@ -11087,7 +11093,7 @@ window.MUR_V216={version:216,fixes:['orbit-arrows-closer-and-dotted','respiratio
     ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);
     const dt=Math.min(.06,Math.max(0,(ts-(previous||ts))/1000));previous=ts;
     if(!disabledMotion?.matches)angle+=dt;
-    const size=Math.min(width,height),cx=width/2,cy=height/2,R=size*.4;
+    const size=Math.min(width,height),cx=width/2,cy=height/2,R=size*.45; // V243.2 : orbites intérieures harmonisées avec la grande sphère
     sphere(cx,cy,size,neuroColor(),disabledMotion?.matches ? .34 : angle*.16);
     const orbit=angle*.24;
     ctx.save();ctx.strokeStyle=rgba(neuroColor(),.105);ctx.lineWidth=.55;
