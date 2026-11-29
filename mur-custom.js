@@ -4179,13 +4179,29 @@ if (typeof window.installPresentationFallback !== 'function') {
     }
     ctx.globalAlpha=1;
   }
-  let color='';
+  // V243.4 — Les spheres du menu Mesurer suivent la zone de leur propre test.
+  function nowTestColor(){
+    try {
+      const now=JSON.parse(localStorage.getItem('murNow')||'null');
+      const z=now?.zone;
+      if(!z)return currentColor();
+      const key=String(z.key||z.name||z||'').toLowerCase();
+      for(const k of Object.keys(palette)) if(key===k||key.includes(k))return palette[k];
+      const c=String(z.color||'');
+      if(/^#[0-9a-f]{6}$/i.test(c))return c;
+    }catch(_){}
+    return currentColor();
+  }
+  let color='',nowColor='';
   function sync(){
     mount();
-    const next=currentColor();
-    if(next===color)return;
-    color=next;
-    for(const view of views)view.marker.style.setProperty('--mur-orb-color',color);
+    const next=currentColor(),nextNow=nowTestColor();
+    if(next===color&&nextNow===nowColor)return;
+    color=next;nowColor=nextNow;
+    for(const view of views){
+      const c=view.id==='testMenuNow'?nowColor:color;
+      view.marker.style.setProperty('--mur-orb-color',c);
+    }
   }
   function start(){
     sync();
@@ -4195,13 +4211,13 @@ if (typeof window.installPresentationFallback !== 'function') {
         last=t;
         if(document.getElementById('tests')?.classList.contains('active')&&!document.hidden){
           sync();
-          views.forEach((view,i)=>paint(view.ctx,color,t,i*.5));
+          views.forEach((view,i)=>paint(view.ctx,view.id==='testMenuNow'?nowColor:color,t,i*.5));
         }
       }
       window.requestAnimationFrame(animate);
     }
     if(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches){
-      views.forEach((view,i)=>paint(view.ctx,color,0,i*.5));
+      views.forEach((view,i)=>paint(view.ctx,view.id==='testMenuNow'?nowColor:color,0,i*.5));
     }else window.requestAnimationFrame(animate);
     window.addEventListener('storage',sync);
     window.addEventListener('focus',sync);
@@ -4509,6 +4525,21 @@ if (typeof window.installPresentationFallback !== 'function') {
     }catch(_){}
     return palette.vert;
   }
+  function colorForStep(id){
+    if(id!=='resultNowBlock')return color();
+    try{
+      const record=JSON.parse(localStorage.getItem('murNow')||'null');
+      const z=record?.zone;
+      if(!z)return color();
+      const key=String(z.key||z.name||z||'').toLowerCase();
+      // La sphere Ici & Maintenant indique sa zone propre et non celle de la synthese.
+      if(key.includes('rouge')||key.includes('red'))return '#ff5864';
+      if(key.includes('orange'))return '#ffa53f';
+      if(key.includes('bleu')||key.includes('blue'))return '#3b96f7';
+      if(key.includes('vert')||key.includes('green'))return '#55e999';
+    }catch(_){}
+    return color();
+  }
   function mount(){
     const list=document.querySelector('#testResultView .result-progress-list');
     if(!list)return;
@@ -4523,7 +4554,7 @@ if (typeof window.installPresentationFallback !== 'function') {
       const digit=document.createElement('span');digit.className='mur-v120-digit';
       digit.textContent=String(i+1);digit.setAttribute('aria-hidden','true');
       badge.append(canvas,digit);
-      views.push({badge,ctx:canvas.getContext('2d'),offset:i*.5});
+      views.push({badge,ctx:canvas.getContext('2d'),offset:i*.5,id});
     });
     ['resultKisBlock','resultNowBlock'].forEach(id=>{
       const card=document.getElementById(id);
@@ -4549,21 +4580,24 @@ if (typeof window.installPresentationFallback !== 'function') {
       ctx.beginPath();ctx.arc(p.x,p.y,.8+v*.58,0,Math.PI*2);ctx.fill();}
     ctx.globalAlpha=1;
   }
-  let previous='';
   function sync(){
-    mount();const c=color();if(c===previous)return;previous=c;
-    views.forEach(v=>v.badge.style.setProperty('--mur-v120-orb-color',c));
+    mount();
+    views.forEach(v=>{
+      const c=colorForStep(v.id);
+      if(v.badge.style.getPropertyValue('--mur-v120-orb-color')!==c)
+        v.badge.style.setProperty('--mur-v120-orb-color',c);
+    });
   }
   function init(){
     sync();
     const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
-    if(reduced){views.forEach(v=>draw(v.ctx,previous,0,v.offset));}
+    if(reduced){views.forEach(v=>draw(v.ctx,colorForStep(v.id),0,v.offset));}
     else{
       let last=0;
       function frame(t){
         if(t-last>55){last=t;
           if(!document.hidden && document.querySelector('#testResultView')?.offsetParent!==null){
-            sync();views.forEach(v=>draw(v.ctx,previous,t,v.offset));
+            sync();views.forEach(v=>draw(v.ctx,colorForStep(v.id),t,v.offset));
           }
         }
         requestAnimationFrame(frame);
@@ -4783,11 +4817,27 @@ if (typeof window.installPresentationFallback !== 'function') {
     if(key.includes('vert')||key.includes('green')) return toHex(palette.vert);
     return toHex(palette.vert);
   }
+  function nowColor(){
+    // Couleur de l'état du moment (murNow), distincte de la synthèse (murLastNeuro).
+    let zone=null;
+    try{zone=JSON.parse(localStorage.getItem('murNow')||'null')?.zone||null;}catch(_){ }
+    if(!zone)return trendColor();
+    const key=String(zone?.key||zone?.name||zone||'').toLowerCase();
+    const palette={bleu:'#3b96f7',vert:'#55e999',orange:'#ffa53f',rouge:'#ff5864'};
+    // La zone est prioritaire : elle évite de mélanger couleur et nuance descriptive.
+    if(key.includes('rouge')||key.includes('red'))return palette.rouge;
+    if(key.includes('orange'))return palette.orange;
+    if(key.includes('bleu')||key.includes('blue'))return palette.bleu;
+    if(key.includes('vert')||key.includes('green'))return palette.vert;
+    return trendColor();
+  }
   function sync(){
-    const c=trendColor();
-    document.querySelectorAll('#testResultView #resultNowBlock .result-step-number.mur-v120-number, #testResultView #resultSynthesisBlock .result-step-number.mur-v120-number').forEach(el=>{
-      if(el.style.getPropertyValue('--mur-v120-orb-color')!==c) el.style.setProperty('--mur-v120-orb-color',c);
-    });
+    const colors={resultNowBlock:nowColor(),resultSynthesisBlock:trendColor()};
+    for(const [id,c] of Object.entries(colors)){
+      document.querySelectorAll('#testResultView #'+id+' .result-step-number.mur-v120-number').forEach(el=>{
+        if(el.style.getPropertyValue('--mur-v120-orb-color')!==c) el.style.setProperty('--mur-v120-orb-color',c);
+      });
+    }
     document.querySelectorAll('#testResultView .result-progress-list.mur-v120-steps > .mur-v120-arrow').forEach(el=>el.remove());
   }
   function init(){
@@ -5091,6 +5141,24 @@ function current(){const n=read('murNow'),info=n?.nuanceV129;if(!info||!DATA[inf
 function save(choice){const n=read('murNow');if(!n||!DATA[choice]||zoneKey(n)!==DATA[choice].zone)return;const entry={choice,zone:DATA[choice].zone,score:Number(n.score),chosenAt:new Date().toISOString()};n.nuanceV129=entry;localStorage.setItem('murNow',JSON.stringify(n));localStorage.setItem(KEY,JSON.stringify(entry));}
 function label(choice){const d=DATA[choice];return txt(d.shortFr,d.shortEn)}
 function makeTag(choice){const d=DATA[choice],tag=document.createElement('span');tag.className='mur-v129-tag';tag.style.setProperty('--accent',d.color);const name=document.createElement('span');name.textContent=label(choice);tag.append(icon(choice),name);return tag;}
+
+// V243.4 — Badge de zone : la synthese n'herite jamais de la nuance Ici & Maintenant.
+function makeZoneTag(zone){
+ const zones={
+  bleu:{color:'#3b96f7',fr:'Bleu · Activer',en:'Blue · Activate'},
+  vert:{color:'#55e999',fr:'Vert · Disponible',en:'Green · Available'},
+  orange:{color:'#ffa53f',fr:'Orange · Réguler',en:'Orange · Regulate'},
+  rouge:{color:'#ff5864',fr:'Rouge · Ralentir',en:'Red · Slow down'}
+ };
+ const d=zones[zone];if(!d)return null;
+ const tag=document.createElement('span');tag.className='mur-v129-tag mur-v2434-zone-tag';
+ tag.style.setProperty('--accent',d.color);
+ const dot=document.createElement('span');dot.setAttribute('aria-hidden','true');
+ dot.style.cssText='display:block;width:11px;height:11px;min-width:11px;border-radius:50%;background:var(--accent);box-shadow:0 0 9px var(--accent)';
+ const name=document.createElement('span');name.textContent=txt(d.fr,d.en);
+ tag.append(dot,name);return tag;
+}
+
 let pending=false;
 function showGate(zone,commit){
   document.getElementById('mur-v129-gate')?.remove();
@@ -5124,17 +5192,34 @@ function scoreFromSliders(){const ids=['nowEnergy','nowBreath','nowMind','nowBod
 function decideZone(score){if(score<=-22)return 'bleu';if(score>=28)return 'rouge';if(score>=10)return 'orange';return 'vert';}
 function decorateResults(){
  const choice=current();
+ const synthZone=zoneKey(read('murLastNeuro'));
+ // V243.5 : le badge exprime la SYNTHESE ki.S + Ici & Maintenant.
+ // Il ne doit jamais être déduit du test ponctuel seul (murNow).
+ // On reprend la zone calculée par le moteur existant et enregistrée
+ // dans murLastNeuro, sans recalculer ni modifier le score.
  for(const id of ['resultNowBlock','resultSynthesisBlock']){
   const block=document.getElementById(id);if(!block)continue;
   block.querySelectorAll('.mur-v129-tag,.mur-v129-side').forEach(n=>n.remove());
-  if(!choice)continue;
-  const top=block.querySelector('.result-step-top');if(top)top.appendChild(makeTag(choice));
-  const side=block.querySelector('.result-step-side');if(side){side.style.position='relative';const sm=document.createElement('span');sm.className='mur-v129-side';sm.style.setProperty('--accent',DATA[choice].color);sm.appendChild(icon(choice));side.appendChild(sm);}
+  const isNow=id==='resultNowBlock';
+  const tag=makeZoneTag(synthZone);
+  if(tag){
+   tag.dataset.murBadgeSource='synthese-kis-et-ici-maintenant';
+   tag.title=txt('Synthèse de votre profil ki.S et de votre test Ici & Maintenant',
+                 'Summary of your ki.S profile and Here & Now test');
+   tag.setAttribute('aria-label',tag.title+': '+tag.textContent);
+  }
+  const top=block.querySelector('.result-step-top');if(tag&&top)top.appendChild(tag);
+  // Le pictogramme de nuance, dans le détail du test, reste ponctuel.
+  if(isNow&&choice){
+   const side=block.querySelector('.result-step-side');
+   if(side){side.style.position='relative';const sm=document.createElement('span');sm.className='mur-v129-side';sm.style.setProperty('--accent',DATA[choice].color);sm.appendChild(icon(choice));side.appendChild(sm);}
+  }
  }
  for(const id of ['resultNowDetail','resultSynthDetail']){
   const detail=document.getElementById(id);if(!detail)continue;
   detail.querySelectorAll('.mur-v129-insight').forEach(n=>n.remove());
-  if(!choice || !detail.parentElement?.closest('.result-step.open'))continue;
+  // Chaque détail garde son interprétation : la synthèse conserve son propre résultat.
+  if(id!=='resultNowDetail' || !choice || !detail.parentElement?.closest('.result-step.open'))continue;
   const d=DATA[choice];const card=document.createElement('section');card.className='mur-v129-insight';card.style.setProperty('--accent',d.color);card.appendChild(makeTag(choice));
   for(const content of [txt(d.descriptionFr,d.descriptionEn),txt(d.adviceFr,d.adviceEn),txt('Exercice suggéré : '+d.exerciseFr,'Suggested exercise: '+d.exerciseEn)]){const p=document.createElement('p');p.textContent=content;card.appendChild(p);}
   if(id==='resultSynthDetail'){const k=read('murKis')?.cardKey;if(profiles[k]){const p=document.createElement('p');p.textContent=profiles[k][lang()?1:0];card.appendChild(p);}}
@@ -5192,7 +5277,7 @@ function init(){
     if(target?.closest('#resultNowBlock,#resultSynthesisBlock'))setTimeout(refresh,50);
   },true);
   window.addEventListener('focus',refresh);
-  window.addEventListener('storage',e=>{if(e.key==='murNow'||e.key===KEY)refresh();});
+  window.addEventListener('storage',e=>{if(e.key==='murNow'||e.key==='murKis'||e.key==='murLastNeuro'||e.key===KEY)refresh();});
   window.MUR_V129_REFRESH=refresh;
   refresh();
 }
@@ -11295,3 +11380,8 @@ window.MUR_V216={version:216,fixes:['orbit-arrows-closer-and-dotted','respiratio
   (document.head||document.documentElement).appendChild(style);
   window.MUR_TRANSITION_V243={version:'243',cercleVertFinal:false,geometryPreserved:true,base:'V242'};
 })();
+
+/* M.U.R. V243.4 — Couleurs et labels des badges propres aux résultats Ici & Maintenant et Synthèse. */
+
+/* M.U.R. V243.5 — Les badges de résultat suivent la synthèse enregistrée
+   (profil ki.S + test Ici & Maintenant), sans modifier les scores. */
