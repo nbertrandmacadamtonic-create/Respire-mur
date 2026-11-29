@@ -1854,7 +1854,7 @@ if (typeof window.installPresentationFallback !== 'function') {
 (() => {
   'use strict';
   if(window.MUR_HOME_FIVE_V87)return;
-  const N=2400, PER=280, CENTER_PER=280, OPEN_MS=1350, CLOSE_MS=950;
+  const N=280, PER=96, CENTER_PER=108, OPEN_MS=1700, CLOSE_MS=850;
   const TAU=Math.PI*2, GOLD=Math.PI*(3-Math.sqrt(5));
   const GROUPS=[
     {key:'quick',fr:'Urgence',en:'Urgent',icon:'ϟ',rgb:[239,78,91]},
@@ -1931,14 +1931,22 @@ if (typeof window.installPresentationFallback !== 'function') {
     });
     document.body.appendChild(layer);
     let open=false, progress=0, from=0,to=0,start=0,duration=OPEN_MS,raf=0,prev=0;
-    let originalSnapshot=null;
+    let originalSnapshot=null, startPositions={};
     function captureOriginalSphere(){
-      const original=circle.querySelector('canvas.mur-home-2400-canvas');
-      if(!original || !original.width || !original.height)return;
+      // Copie du canvas V240 : la transition débute sur EXACTEMENT la sphère
+      // réellement visible, et non sur l'ancien globe de 2400 particules.
+      const original=circle.querySelector('canvas.mur-v240-sphere-canvas') || circle.querySelector('canvas.mur-home-2400-canvas');
+      if(!original || !original.width || !original.height){originalSnapshot=null;return;}
       const copy=document.createElement('canvas');
       copy.width=original.width;copy.height=original.height;
       copy.getContext('2d')?.drawImage(original,0,0);
       originalSnapshot=copy;
+      const rect=original.getBoundingClientRect();
+      startPositions={};
+      const nodes=window.MUR_HOME_RESPIRATION_V240?.getNodes?.() || [];
+      for(const node of nodes){
+        startPositions[node.key]=[rect.left+node.x,rect.top+node.y,Math.max(7,node.r/1.85)];
+      }
     }
     const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)');
     const isEn=()=>String(document.documentElement.lang||'fr').toLowerCase().startsWith('en');
@@ -1979,158 +1987,101 @@ if (typeof window.installPresentationFallback !== 'function') {
     function draw(time){
       if(!layer.isConnected)return;
       const {w,h}=size();ctx.clearRect(0,0,w,h);
-      const {coords,radius,centerRadius,orbitR,cx,cy}=layout(time);
+      const {coords,radius,centerRadius,cx,cy}=layout(time);
       const rect=circle.getBoundingClientRect();
-      const hx=cx,hy=cy;
-      const hr=Math.min(rect.width,rect.height)*.405;
-      const color=homeColor();
-      const ca=Math.cos(time*.00023),sa=Math.sin(time*.00023);
-      const cb=Math.cos(time*.00030),sb=Math.sin(time*.00030);
-      // V194 : grande sphère -> séparation progressive -> cinq sphères.
-      // Départ dense (2400 points) sans perte brutale à l'ouverture.
-      // Déploiement légèrement différé pour laisser lire la transformation.
-      const emerge=ease(Math.max(0,Math.min(1,(progress-.08)/.88)));
-      const handoff=ease(Math.max(0,Math.min(1,(progress-.72)/.28)));
-      // Le visuel initial est exactement le canvas de la sphère d'accueil.
-      // Pendant les premiers instants, l'image originelle reste dominante ;
-      // les points prennent le relais au lieu de créer une nouvelle sphère.
-      const nativeBlend=ease(Math.min(1,progress/.37));
-      const sourceOpacity=(1-handoff)*nativeBlend;
-      const miniOpacity=handoff;
-      if(sourceOpacity>0){
-        ctx.save();
-        const tilt=.15,ct=Math.cos(tilt),st=Math.sin(tilt);
-        const projected=[];
-        for(let index=0;index<sourcePoints.length;index++){
-          const p=sourcePoints[index], groupIndex=index%GROUPS.length;
-          const g=GROUPS[groupIndex];
-          const dx=coords[groupIndex][0]-hx,dy=coords[groupIndex][1]-hy;
-          const sourceX=p.x*ca-p.z*sa,sourceZ=p.x*sa+p.z*ca;
-          const y2=p.y*ct-sourceZ*st,z2=p.y*st+sourceZ*ct;
-          const targetRadius=groupIndex===0?centerRadius:radius;
-          const scaleRadius=hr*(1-emerge)+targetRadius*emerge;
-          const persp=2.8/(2.8-z2*.28),depth=(z2+1)/2;
-          const destinationX=hx+dx*emerge+sourceX*scaleRadius*persp;
-          const destinationY=hy+dy*emerge+y2*scaleRadius*persp;
-          const base=color.map((v,i)=>Math.round(v*(1-emerge)+g.rgb[i]*emerge));
-          const near=base.map(v=>Math.round(v+(255-v)*.48));
-          const far=base.map(v=>Math.round(v*.90));
-          const rgb=far.map((v,i)=>Math.round(v+(near[i]-v)*depth));
-          projected.push({x:destinationX,y:destinationY,z:z2,
-            alpha:sourceOpacity*(.24+.72*depth),size:.8+depth*.72+p.seed*.18,rgb});
+      const baseR=Math.min(rect.width,rect.height)*.40;
+      const color=(()=>{
+        try{const n=window.MUR_TREND_COLOR_V234?.resolve();
+          if(Array.isArray(n?.rgb)&&n.rgb.length===3)return n.rgb;
+        }catch(_){/* retour sur la couleur native */}
+        return homeColor();
+      })();
+      const smooth=ease;
+      const fadeSnapshot=1-smooth(progress/.32);
+      const shellFade=1-smooth(Math.max(0,(progress-.07)/.72));
+      const shellReady=smooth(progress/.24);
+      const departure=smooth(Math.max(0,(progress-.09)/.70));
+      const miniReady=smooth(progress/.30);
+      const miniMove=smooth(Math.max(0,(progress-.07)/.78));
+      const TAU2=Math.PI*2;
+      const spin=time*.00016;
+      const ca=Math.cos(spin),sa=Math.sin(spin),ct=Math.cos(.15),st=Math.sin(.15);
+      // A. Les 280 points de la sphère Respiration s'écartent et s'éteignent.
+      if(shellFade*shellReady>.003){
+        const prepared=[];
+        for(let i=0;i<sourcePoints.length;i++){
+          const p=sourcePoints[i];
+          const xx=p.x*ca-p.z*sa, zz=p.x*sa+p.z*ca;
+          const yy=p.y*ct-zz*st, depth=p.y*st+zz*ct;
+          const k=2.8/(2.8-depth*.28),d=(depth+1)*.5;
+          const spread=departure*(14+p.seed*71);
+          const pathAngle=(i*2.399963229728653)+(p.seed*.6);
+          const x=cx+xx*baseR*k+Math.cos(pathAngle)*spread;
+          const y=cy+yy*baseR*k+Math.sin(pathAngle)*spread;
+          const near=color.map(v=>Math.round(v+(255-v)*.48));
+          const far=color.map(v=>Math.round(v*.90));
+          const rgb=far.map((v,j)=>Math.round(v+(near[j]-v)*d));
+          prepared.push({x,y,z:depth,rgb,alpha:shellFade*shellReady*(.24+d*.72),r:(.8+d*.72+p.seed*.18)*(1-departure*.44)});
         }
-        projected.sort((a,b)=>a.z-b.z);
-        ctx.globalCompositeOperation='lighter';
-        for(const p of projected){
-          ctx.globalAlpha=p.alpha;
-          ctx.fillStyle=`rgb(${p.rgb.join(',')})`;
-          ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,TAU);ctx.fill();
-        }
-        ctx.restore();
+        prepared.sort((a,b)=>a.z-b.z);
+        ctx.save();ctx.globalCompositeOperation='lighter';
+        for(const p of prepared){
+          ctx.globalAlpha=p.alpha;ctx.fillStyle=`rgb(${p.rgb.join(',')})`;
+          ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,TAU2);ctx.fill();
+        }ctx.restore();
       }
-      // Le snapshot utilise les dimensions / la position REELLES du canvas source.
-      // Dessiné après les points, il couvre la sphère de secours pendant le départ.
-      // À la fermeture, la même sphère reprend progressivement sa place.
-      if(originalSnapshot && progress<.42){
-        const nativeOpacity=1-ease(progress/.42);
-        const real=circle.querySelector('canvas.mur-home-2400-canvas');
-        const r=real?.getBoundingClientRect()||rect;
-        ctx.save();
-        ctx.globalAlpha=nativeOpacity;
-        ctx.globalCompositeOperation='source-over';
+      // B. Pendant les premiers instants, image fidèle du globe V240.
+      if(originalSnapshot && fadeSnapshot>.001){
+        const original=circle.querySelector('canvas.mur-v240-sphere-canvas') || circle.querySelector('canvas.mur-home-2400-canvas');
+        const r=original?.getBoundingClientRect()||rect;
+        ctx.save();ctx.globalAlpha=fadeSnapshot;
         ctx.drawImage(originalSnapshot,r.left,r.top,r.width,r.height);
         ctx.restore();
       }
-      if(emerge>0){
-        ctx.save();
-        const a=time*.00016,cs=Math.cos(a),sn=Math.sin(a);
-        const tilt=.15,ct=Math.cos(tilt),st=Math.sin(tilt);
-        // Le halo et les points utilisent la même profondeur que la sphère Respiration.
+      // C. Les cinq sphères existent déjà dans la sphère, puis QUATRE
+      // gagnent l'extérieur. URGENCE reste au centre et continue à tourner.
+      if(miniReady>.002){
+        const allDots=[];
+        const sc=Math.cos(time*.00035),ss=Math.sin(time*.00035);
         for(let i=0;i<GROUPS.length;i++){
-          const target=coords[i],c=[hx+(target[0]-hx)*emerge,hy+(target[1]-hy)*emerge];
-          const R=(i===0?centerRadius:radius)*(.42+.58*emerge),g=GROUPS[i];
-          const glow=ctx.createRadialGradient(c[0],c[1],R*.02,c[0],c[1],R*1.25);
-          glow.addColorStop(0,`rgba(${g.rgb.join(',')},${(.15*miniOpacity).toFixed(3)})`);
-          glow.addColorStop(.52,`rgba(${g.rgb.join(',')},${(.04*miniOpacity).toFixed(3)})`);
-          glow.addColorStop(1,`rgba(${g.rgb.join(',')},0)`);
-          ctx.fillStyle=glow;ctx.beginPath();ctx.arc(c[0],c[1],R*1.25,0,TAU);ctx.fill();
+          const g=GROUPS[i],destination=coords[i];
+          const fallbackAngle=(i-1)*TAU2/4+time*.00022;
+          const fallback=i===0 ? [cx,cy,baseR*.10]
+            : [cx+Math.cos(fallbackAngle)*baseR*.53,cy+Math.sin(fallbackAngle)*baseR*.38,baseR*.11];
+          const initial=startPositions[g.key]||fallback;
+          const x=initial[0]+(destination[0]-initial[0])*miniMove;
+          const y=initial[1]+(destination[1]-initial[1])*miniMove;
+          const finalR=i===0?centerRadius:radius;
+          const R=initial[2]+(finalR-initial[2])*miniMove;
+          ctx.save();ctx.globalAlpha=miniReady;
+          const halo=ctx.createRadialGradient(x,y,R*.03,x,y,R*1.45);
+          halo.addColorStop(0,`rgba(${g.rgb.join(',')},.23)`);
+          halo.addColorStop(.4,`rgba(${g.rgb.join(',')},.06)`);
+          halo.addColorStop(1,`rgba(${g.rgb.join(',')},0)`);
+          ctx.fillStyle=halo;ctx.beginPath();ctx.arc(x,y,R*1.45,0,TAU2);ctx.fill();ctx.restore();
+          for(const p of miniPoints){
+            if(p.g!==i)continue;
+            const a=time*(.00030+i*.000026)+i*1.45;
+            const ca2=Math.cos(a),sa2=Math.sin(a);
+            const xx=p.x*ca2-p.z*sa2,zz=p.x*sa2+p.z*ca2;
+            const yy=p.y*Math.cos(.32)-zz*Math.sin(.32);
+            const zz2=p.y*Math.sin(.32)+zz*Math.cos(.32);
+            const persp=2.8/(2.8-zz2*.28),d=(zz2+1)*.5;
+            const near=g.rgb.map(v=>Math.round(v+(255-v)*.48));
+            const far=g.rgb.map(v=>Math.round(v*.90));
+            const rgb=far.map((v,j)=>Math.round(v+(near[j]-v)*d));
+            allDots.push({x:x+xx*R*.82*persp,y:y+yy*R*.82*persp,z:zz2,
+              alpha:miniReady*(.24+d*.72),rgb,r:.60+d*.63+p.seed*.18});
+          }
         }
-        ctx.globalCompositeOperation='lighter';
-        const dots=[];
-        for(const p of miniPoints){
-          const g=GROUPS[p.g],target=coords[p.g];
-          const c=[hx+(target[0]-hx)*emerge,hy+(target[1]-hy)*emerge];
-          const xx=p.x*cs-p.z*sn,zz=p.x*sn+p.z*cs;
-          const yy=p.y*ct-zz*st,z2=p.y*st+zz*ct;
-          const perspective=2.8/(2.8-z2*.28);
-          const R=(p.g===0?centerRadius:radius)*(.42+.58*emerge);
-          const depth=(z2+1)/2;
-          const near=g.rgb.map(v=>Math.round(v+(255-v)*.48));
-          const far=g.rgb.map(v=>Math.round(v*.90));
-          const rgb=far.map((v,i)=>Math.round(v+(near[i]-v)*depth));
-          dots.push({x:c[0]+xx*R*perspective,y:c[1]+yy*R*perspective,z:z2,alpha:miniOpacity*(.24+.72*depth),size:.80+depth*.72+p.seed*.18,rgb});
-        }
-        dots.sort((a,b)=>a.z-b.z);
-        for(const p of dots){
-          ctx.globalAlpha=p.alpha;ctx.fillStyle=`rgb(${p.rgb.join(',')})`;
-          ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,TAU);ctx.fill();
-        }
+        allDots.sort((a,b)=>a.z-b.z);
+        ctx.save();ctx.globalCompositeOperation='lighter';
+        for(const p of allDots){ctx.globalAlpha=p.alpha;ctx.fillStyle=`rgb(${p.rgb.join(',')})`;
+          ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,TAU2);ctx.fill();}
         ctx.restore();
       }
-      ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
-      // V216 — Flèches orbitales rapprochées, avec points lumineux aux extrémités.
-      // Leur centre et leur rayon proviennent de layout() / draw(), et non
-      // de la taille approximative du bouton HTML. Elles restent à distance
-      // des particules, y compris sur iPhone et sur ordinateur.
-      if (progress > .88) {
-        const arrowFade=Math.min(1,Math.max(0,(progress-.88)/.12));
-        for (let i=0;i<GROUPS.length;i++) {
-          const g=GROUPS[i],c=coords[i];
-          const particleRadius=i===0?centerRadius:radius;
-          // V216 : rapproche les flèches du bord visible sans les faire
-          // traverser les particules (profondeur 3D ≈ 1,11 × rayon).
-          // Espace visuel visé : 4–6 px sur mobile.
-          const orbitRadius=particleRadius*1.18+2.5;
-          const color=`${g.rgb[0]},${g.rgb[1]},${g.rgb[2]}`;
-          ctx.save();
-          ctx.translate(c[0],c[1]);
-          ctx.rotate(time*.00044 + i*.13);
-          ctx.globalAlpha=arrowFade;
-          ctx.lineCap='round';
-          ctx.lineJoin='round';
-          // Cercle d'orientation discret, beaucoup moins visible que les flèches.
-          ctx.beginPath();ctx.arc(0,0,orbitRadius,0,TAU);
-          ctx.strokeStyle=`rgba(${color},.11)`;
-          ctx.lineWidth=1;
-          ctx.stroke();
-          const drawArrowArc=(startAngle,endAngle)=>{
-            ctx.beginPath();ctx.arc(0,0,orbitRadius,startAngle,endAngle,false);
-            ctx.strokeStyle=`rgba(${color},.91)`;
-            ctx.lineWidth=1.8;
-            ctx.shadowColor=`rgba(${color},.70)`;
-            ctx.shadowBlur=7;
-            ctx.stroke();
-            const x=orbitRadius*Math.cos(endAngle),y=orbitRadius*Math.sin(endAngle);
-            // V217 : aucune pointe de flèche. L'arc se termine uniquement
-            // par le point lumineux ; ne pas ajouter de chevrons.
-            // Les coordonnées restent celles du moteur de particules.
-            // V216 : chaque arc se termine par un point lumineux coloré.
-            // Le point est sur la même courbe, à l'extrémité de l'arc.
-            ctx.beginPath();
-            ctx.arc(x,y,2.75,0,TAU);
-            ctx.fillStyle=`rgba(${color},1)`;
-            ctx.shadowColor=`rgba(${color},.94)`;
-            ctx.shadowBlur=10;
-            ctx.fill();
-          };
-          // Deux arcs indépendants dessinent une rotation autour, pas sur la boule.
-          drawArrowArc(-2.62,-.48);
-          drawArrowArc(.46,2.56);
-          ctx.restore();
-        }
-      }
       buttons.forEach((b,i)=>{
-        const show=progress>.88;
+        const show=progress>.91;
         b.classList.toggle('ready',show);
         b.style.pointerEvents=(show&&open)?'auto':'none';
         const locked=(i>0&&typeof window.testsAreUnlocked==='function'&&!window.testsAreUnlocked());
@@ -2172,7 +2123,7 @@ if (typeof window.installPresentationFallback !== 'function') {
     document.querySelectorAll('.tabbar button').forEach(b=>b.addEventListener('click',()=>{if(open)setOpen(false)},{passive:true}));
     window.addEventListener('pagehide',()=>{if(raf)cancelAnimationFrame(raf);layer.remove();document.body.classList.remove('mur-five-open')});
     window.addEventListener('resize',()=>{if(open||progress)layout()},{passive:true});
-    window.MUR_HOME_FIVE_V87={sourceParticles:N,particlesPerSphere:PER,centralSphereParticles:CENTER_PER,smallSpheres:5,openMs:OPEN_MS,closeMs:CLOSE_MS,layout:'v194-continuous-2400-to-five'};
+    window.MUR_HOME_FIVE_V87={sourceParticles:N,particlesPerSphere:PER,centralSphereParticles:CENTER_PER,smallSpheres:5,openMs:OPEN_MS,closeMs:CLOSE_MS,layout:'v241-four-outside-one-center-dissolve'};
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
@@ -11252,6 +11203,45 @@ window.MUR_V216={version:216,fixes:['orbit-arrows-closer-and-dotted','respiratio
     raf=requestAnimationFrame(draw);
     window.addEventListener('pagehide',()=>cancelAnimationFrame(raf),{once:true});
   }
-  window.MUR_HOME_RESPIRATION_V240={version:VERSION,mainPoints:COUNT,miniPoints:MINI_COUNT,modules:ITEMS.map(x=>x.key),source:'Respiration V239/V155',nav:'native'};
+  window.MUR_HOME_RESPIRATION_V240={version:VERSION,mainPoints:COUNT,miniPoints:MINI_COUNT,modules:ITEMS.map(x=>x.key),source:'Respiration V239/V155',nav:'native',getNodes:()=>hits.map(h=>({...h}))};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
+})();
+
+
+/* =====================================================================
+   M.U.R. V241 — sphere d'accueil SANS CADRE, comme sur Respiration.
+   Uniquement l'encadrement rectangulaire de la sphere, pas les autres cartes.
+   ===================================================================== */
+(()=>{
+ 'use strict';
+ const style=document.createElement('style');
+ style.id='mur-v241-no-frame-style';
+ style.textContent=`
+   main.app #home.page.active > section.home-wheel-card.card:has(#homeCircle.mur-v240-orbital-ready),
+   main.app #home.page.active > section.home-wheel-card:has(#homeCircle.mur-v240-orbital-ready),
+   #home .home-wheel-card:has(#homeCircle.mur-v240-orbital-ready){
+      background:transparent!important;background-image:none!important;
+      border:0!important;outline:0!important;box-shadow:none!important;
+      backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+      border-radius:0!important;
+      padding-top:4px!important;padding-bottom:10px!important;
+   }
+   #home .home-wheel-card:has(#homeCircle.mur-v240-orbital-ready)::before,
+   #home .home-wheel-card:has(#homeCircle.mur-v240-orbital-ready)::after{
+      display:none!important;content:none!important;
+   }
+   /* L'enveloppe de la grande sphère disparaît entièrement après sa dissolution. */
+   body.mur-five-open #home #homeCircle.mur-v240-orbital-ready > .mur-v240-sphere-canvas{
+      opacity:0!important;visibility:hidden!important;
+   }
+   /* Empreinte temporairement masquée sous la sphère du bas, rétablie à la fermeture. */
+   body.mur-five-open #home #homeHint{opacity:0!important;pointer-events:none!important;}
+   /* Les 5 sphères prennent place sur le tableau de bord, sans obscurcir celui-ci. */
+   body.mur-five-open .mur-orb-backdrop{background:rgba(3,13,25,.24)!important;backdrop-filter:none!important;}
+   @media(prefers-reduced-motion:reduce){
+      body.mur-five-open .mur-five-layer{transition:none!important}
+   }
+ `;
+ (document.head||document.documentElement).appendChild(style);
+ window.MUR_TRANSITION_V241={version:'241',mouvement:'4 sortent + Urgence reste au centre',cadre:false};
 })();
