@@ -11233,3 +11233,59 @@ window.MUR_V216={version:216,fixes:['orbit-arrows-closer-and-dotted','respiratio
  (document.head||document.documentElement).appendChild(style);
  window.MUR_TRANSITION_V242={version:'242',mouvement:'points se rassemblent/se dispersent; quatre sortent, urgence centrale',cadre:false,cercleVertFinal:false,retourMs:1500};
 })();
+
+
+/* ======================================================================
+   M.U.R. V243 — SUPPRESSION DEFINITIVE DU CERCLE VERT RESIDUEL
+   Le menu de particules V242 est dessine dans .mur-five-layer (dans BODY).
+   L'ancien #homeCircle reste un conteneur d'environ 240px, dont certains
+   styles historiques dessinent encore un disque/anneau vert au-dessous.
+
+   IMPORTANT : masquer le conteneur par VISIBILITY et non DISPLAY.
+   display:none detruirait sa geometrie, indispensable au calcul des positions
+   des 5 petites spheres et a l'animation inverse. La transition continue
+   de s'afficher sur son calque independant au-dessus de l'accueil.
+   ====================================================================== */
+(()=>{
+  'use strict';
+  const ID='mur-v243-no-residual-home-ring';
+  if(document.getElementById(ID))return;
+  const style=document.createElement('style');
+  style.id=ID;
+  style.textContent=`
+    /* Supprime la vraie source du grand cercle, pas seulement le Canvas. */
+    body.mur-five-open main.app #home.page.active #homeCircle,
+    body.mur-five-open #home #homeCircle.home-circle,
+    body.mur-five-open #home #homeCircle.mur-v240-orbital-ready{
+      visibility:hidden!important;
+      opacity:0!important;
+      background:transparent!important;
+      background-image:none!important;
+      border:0!important;
+      outline:0!important;
+      box-shadow:none!important;
+      filter:none!important;
+      pointer-events:none!important;
+    }
+    body.mur-five-open #home #homeCircle::before,
+    body.mur-five-open #home #homeCircle::after{
+      content:none!important;
+      display:none!important;
+      opacity:0!important;
+    }
+    /* L'ancien declencheur et ses halos ne doivent pas reapparaitre. */
+    body.mur-five-open #home #homeHint,
+    body.mur-five-open > #mur-v197-fingerprint-portal{
+      visibility:hidden!important;
+      opacity:0!important;
+      pointer-events:none!important;
+    }
+    /* Le menu V242 est independant et demeure parfaitement interactif. */
+    body.mur-five-open .mur-five-layer.is-visible{
+      visibility:visible!important;
+      opacity:1!important;
+    }
+  `;
+  (document.head||document.documentElement).appendChild(style);
+  window.MUR_TRANSITION_V243={version:'243',cercleVertFinal:false,geometryPreserved:true,base:'V242'};
+})();
