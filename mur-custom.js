@@ -11041,3 +11041,217 @@ window.MUR_V216={version:216,fixes:['orbit-arrows-closer-and-dotted','respiratio
   `;
   document.head.appendChild(st);
 })();
+/* =====================================================================
+ M.U.R. V240 — ACCUEIL : SPHERE RESPIRATION + 5 SPHERES INTERNES
+ Base : mur-custom.js V239. Module autonome, sans modification index.html.
+ La grande sphere reprend le moteur Canvas V155 de Respiration :
+ 280 particules Fibonacci, perspective 2.8, inclination .15, vitesse .00016.
+ Les 5 modules (Urgence, Mesurer, Respirer, Exercices, Stats) orbitent
+ DANS le globe et tournent individuellement. Clics = navigation native.
+ ===================================================================== */
+(() => {
+  'use strict';
+  if (window.MUR_HOME_RESPIRATION_V240) return;
+  const VERSION = '240';
+  const TAU = Math.PI * 2;
+  const GOLD = Math.PI * (3 - Math.sqrt(5));
+  const COUNT = 280;
+  const POINTS = Array.from({length: COUNT}, (_, i) => {
+    const y = 1 - 2 * (i + .5) / COUNT;
+    const a = i * GOLD, r = Math.sqrt(Math.max(0, 1 - y*y));
+    return {x: r*Math.cos(a), y, z: r*Math.sin(a), seed: (i % 17)/17};
+  });
+  const MINI_COUNT = 90;
+  const MINI_POINTS = Array.from({length: MINI_COUNT}, (_, i) => {
+    const y = 1 - 2 * (i + .5) / MINI_COUNT;
+    const a = i * GOLD, r = Math.sqrt(Math.max(0, 1 - y*y));
+    return {x: r*Math.cos(a), y, z: r*Math.sin(a)};
+  });
+  const ITEMS = [
+    {key:'quick', fr:'Urgence', en:'Quick mode', color:[239,78,91]},
+    {key:'tests', fr:'Mesurer', en:'Measure', color:[59,130,246]},
+    {key:'breath', fr:'Respirer', en:'Breathe', color:[34,197,128]},
+    {key:'exercises', fr:'Exercices', en:'Exercises', color:[245,158,68]},
+    {key:'stats', fr:'Statistiques', en:'Stats', color:[218,94,156]}
+  ];
+  const BASE = {bleu:[59,150,247], vert:[85,233,153], orange:[255,165,63], rouge:[255,88,100]};
+  const clamp = n => Math.max(0, Math.min(255, Math.round(n)));
+  const tint = (a,k) => a.map(v => clamp(v+(255-v)*k));
+  const shade = (a,k) => a.map(v => clamp(v*(1-k)));
+  const rgba = (c,a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+  const disabledMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  let angle = 0, previous = 0, raf = 0;
+  let home, circle, card, canvas, ctx, hits = [];
+  function neuroColor(){
+    // La meme source que Respiration V239 : couleur de la tendance NeuroFlex.
+    try {
+      const resolved=window.MUR_TREND_COLOR_V234?.resolve();
+      if (Array.isArray(resolved?.rgb) && resolved.rgb.length===3 && resolved.rgb.every(Number.isFinite)) return [...resolved.rgb];
+      const zone=String(resolved?.zone||'vert').toLowerCase();
+      return [...(BASE[zone]||BASE.vert)];
+    } catch (_) { return [...BASE.vert]; }
+  }
+  function project(points, a, tilt){
+    const ca=Math.cos(a),sa=Math.sin(a),ct=Math.cos(tilt),st=Math.sin(tilt);
+    return points.map(p=>{
+      const x=p.x*ca-p.z*sa, z=p.x*sa+p.z*ca;
+      const y=p.y*ct-z*st, depth=p.y*st+z*ct;
+      return {x,y,z:depth,seed:p.seed||0};
+    }).sort((x,y)=>x.z-y.z);
+  }
+  function sphere(cx,cy,size,color,spin){
+    // Parametres STRICTEMENT identiques au V155 de la sphere Respiration.
+    const near=tint(color,.48),far=shade(color,.10),R=size*.40;
+    const bg=ctx.createRadialGradient(cx,cy,size*.02,cx,cy,size*.50);
+    bg.addColorStop(0,rgba(color,.15));bg.addColorStop(.52,rgba(color,.04));bg.addColorStop(1,rgba(color,0));
+    ctx.fillStyle=bg;ctx.fillRect(cx-size*.5,cy-size*.5,size,size);
+    ctx.globalCompositeOperation='lighter';
+    for(const p of project(POINTS,spin,.15)){
+      const k=2.8/(2.8-p.z*.28),d=(p.z+1)*.5;
+      const rgb=far.map((v,i)=>Math.round(v+(near[i]-v)*d));
+      ctx.globalAlpha=.24+d*.72;
+      ctx.fillStyle=`rgb(${rgb.join(',')})`;
+      ctx.beginPath();ctx.arc(cx+p.x*R*k,cy+p.y*R*k,.80+d*.72+p.seed*.18,0,TAU);ctx.fill();
+    }
+    ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
+  }
+  function miniSphere(b){
+    const {x,y,r,color,depth,spin}=b;
+    ctx.save();
+    ctx.globalAlpha=.65+depth*.35;
+    const glow=ctx.createRadialGradient(x-r*.3,y-r*.3,r*.04,x,y,r*1.28);
+    glow.addColorStop(0,rgba(color,.39));glow.addColorStop(.44,rgba(color,.13));glow.addColorStop(1,rgba(color,0));
+    ctx.fillStyle=glow;ctx.beginPath();ctx.arc(x,y,r*1.28,0,TAU);ctx.fill();
+    ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.clip();
+    for(const p of project(MINI_POINTS,spin,.32)){
+      const d=(p.z+1)*.5;
+      ctx.globalAlpha=(.65+depth*.35)*(.25+d*.75);
+      ctx.fillStyle=`rgb(${tint(color,.40*d).join(',')})`;
+      ctx.beginPath();ctx.arc(x+p.x*r*.85,y+p.y*r*.85,.38+.68*d,0,TAU);ctx.fill();
+    }
+    ctx.restore();
+    ctx.save();
+    ctx.strokeStyle=rgba(color,.77);ctx.lineWidth=.75;
+    ctx.shadowColor=rgba(color,.56);ctx.shadowBlur=5;
+    ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.stroke();ctx.restore();
+    ctx.save();
+    const shine=ctx.createRadialGradient(x-r*.3,y-r*.35,0,x-r*.3,y-r*.35,r*.95);
+    shine.addColorStop(0,'rgba(255,255,255,.40)');shine.addColorStop(.32,rgba(color,.11));shine.addColorStop(1,rgba(color,0));
+    ctx.fillStyle=shine;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();ctx.restore();
+  }
+  function draw(ts){
+    raf=requestAnimationFrame(draw);
+    if(!canvas?.isConnected || !home?.classList.contains('active') || document.hidden ||
+       document.body.classList.contains('mur-five-open') || circle.classList.contains('mur-menu-open')) {
+      previous=ts;return;
+    }
+    const width=canvas.clientWidth,height=canvas.clientHeight;
+    if(width<40||height<40)return;
+    const dpr=Math.min(2,window.devicePixelRatio||1);
+    const physicalW=Math.round(width*dpr),physicalH=Math.round(height*dpr);
+    if(canvas.width!==physicalW||canvas.height!==physicalH){canvas.width=physicalW;canvas.height=physicalH;}
+    ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);
+    const dt=Math.min(.06,Math.max(0,(ts-(previous||ts))/1000));previous=ts;
+    if(!disabledMotion?.matches)angle+=dt;
+    const size=Math.min(width,height),cx=width/2,cy=height/2,R=size*.4;
+    sphere(cx,cy,size,neuroColor(),disabledMotion?.matches ? .34 : angle*.16);
+    const orbit=angle*.24;
+    ctx.save();ctx.strokeStyle=rgba(neuroColor(),.105);ctx.lineWidth=.55;
+    ctx.beginPath();ctx.ellipse(cx,cy,R*.61,R*.37,-.16,0,TAU);ctx.stroke();ctx.restore();
+    const nodes=ITEMS.map((it,i)=>{
+      const a=orbit+i*TAU/5;
+      const x3=Math.cos(a),z3=Math.sin(a),y3=.35*Math.sin(a*.78+i*.65);
+      const perspective=2.8/(2.8-z3*.23);
+      const x=cx+x3*R*.56*perspective;
+      const y=cy+(z3*.44+y3*.18)*R;
+      const depth=(z3+1)/2;
+      return {...it,x,y,depth,r:R*(.093+depth*.022),spin:angle*(.41+i*.035)+i*1.7};
+    }).sort((a,b)=>a.depth-b.depth);
+    for(const b of nodes)miniSphere(b);
+    hits=nodes.map(b=>({x:b.x,y:b.y,r:Math.max(18,b.r*1.85),key:b.key}));
+  }
+  function nativeOpen(event){
+    // La commande existante conserve le mode radial et les restrictions tests.
+    window.homeCircleOpen?.(event);
+  }
+  function navigate(key,event){
+    event.preventDefault();event.stopImmediatePropagation();
+    if(key!=='tests' && typeof window.testsAreUnlocked==='function' && !window.testsAreUnlocked()){
+      nativeOpen(event);return;
+    }
+    if(key==='quick'){window.murStartQuickMode?.();return;}
+    if(key==='tests' && typeof window.openTestsMenuAlways==='function'){
+      window.openTestsMenuAlways();return;
+    }
+    window.showPage?.(key);
+  }
+  function onClick(event){
+    if(!home?.classList.contains('active') || document.body.classList.contains('mur-five-open'))return;
+    const box=canvas.getBoundingClientRect();
+    const x=event.clientX-box.left,y=event.clientY-box.top;
+    const hit=[...hits].reverse().find(b=>(x-b.x)**2+(y-b.y)**2<=b.r*b.r);
+    if(hit){navigate(hit.key,event);return;}
+    // Toucher une zone vide de la grande sphere : ouvre le menu natif.
+    event.preventDefault();event.stopImmediatePropagation();nativeOpen(event);
+  }
+  function install(){
+    home=document.getElementById('home');circle=document.getElementById('homeCircle');
+    card=circle?.closest('.home-wheel-card');
+    if(!home||!circle||!card||circle.querySelector('.mur-v240-sphere-canvas'))return;
+    const style=document.createElement('style');
+    style.id='mur-v240-sphere-style';
+    style.textContent=`
+      /* Ancien globe et vagues caches seulement sur l'accueil V240. */
+      #home .home-wheel-card.mur-v240-ready > .mur-v181-back-canvas,
+      #home .home-wheel-card.mur-v240-ready > .mur-v181-globe-canvas,
+      #home .home-wheel-card.mur-v240-ready > .mur-v181-front-canvas,
+      #home .home-wheel-card.mur-v240-ready > .mur-home-waves-v168,
+      #home .home-wheel-card.mur-v240-ready > .mur-v175-wave-behind,
+      #home .home-wheel-card.mur-v240-ready > .mur-v175-wave-front,
+      #home .home-wheel-card.mur-v240-ready > .mur-v177-orbit-back,
+      #home .home-wheel-card.mur-v240-ready > .mur-v177-orbit-front,
+      #home .home-wheel-card.mur-v240-ready > .mur-v178-behind,
+      #home .home-wheel-card.mur-v240-ready > .mur-v178-ahead,
+      #home .home-wheel-card.mur-v240-ready > .mur-v181-back-canvas[style],
+      #home .home-wheel-card.mur-v240-ready > .mur-v181-globe-canvas[style],
+      #home .home-wheel-card.mur-v240-ready > .mur-v181-front-canvas[style]
+        {display:none!important;opacity:0!important;visibility:hidden!important;}
+      #home #homeCircle.mur-v240-orbital-ready > .mur-home-2400-canvas,
+      #home #homeCircle.mur-v240-orbital-ready > .mur-home-resp-v158-canvas,
+      #home #homeCircle.mur-v240-orbital-ready::before,
+      #home #homeCircle.mur-v240-orbital-ready::after{
+        display:none!important;opacity:0!important;visibility:hidden!important;
+      }
+      #home #homeCircle.mur-v240-orbital-ready{
+        position:relative!important;z-index:3!important;overflow:hidden!important;
+        background:transparent!important;box-shadow:none!important;border:0!important;
+      }
+      #home #homeCircle.mur-v240-orbital-ready > .mur-v240-sphere-canvas{
+        position:absolute!important;inset:0!important;top:0!important;left:0!important;
+        display:block!important;width:100%!important;height:100%!important;
+        transform:none!important;opacity:1!important;visibility:visible!important;
+        z-index:30!important;pointer-events:auto!important;
+        touch-action:manipulation!important;border-radius:50%!important;
+        cursor:pointer!important;-webkit-tap-highlight-color:transparent;
+      }
+      /* L'empreinte native demeure sous la sphere et garde son action. */
+      #home #homeCircle.mur-v240-orbital-ready .home-circle-text,
+      #home #homeCircle.mur-v240-orbital-ready .home-cursor{display:none!important;}
+    `;
+    document.head.appendChild(style);
+    canvas=document.createElement('canvas');canvas.className='mur-v240-sphere-canvas';
+    canvas.setAttribute('role','button');canvas.tabIndex=0;
+    canvas.setAttribute('aria-label','Univers M.U.R. : Urgence, Mesurer, Respirer, Exercices et Statistiques');
+    ctx=canvas.getContext('2d',{alpha:true});if(!ctx)return;
+    circle.appendChild(canvas);
+    card.classList.add('mur-v240-ready');circle.classList.add('mur-v240-orbital-ready');
+    canvas.addEventListener('click',onClick,false);
+    canvas.addEventListener('keydown',event=>{
+      if(event.key==='Enter'||event.key===' '){event.preventDefault();nativeOpen(event);}
+    });
+    raf=requestAnimationFrame(draw);
+    window.addEventListener('pagehide',()=>cancelAnimationFrame(raf),{once:true});
+  }
+  window.MUR_HOME_RESPIRATION_V240={version:VERSION,mainPoints:COUNT,miniPoints:MINI_COUNT,modules:ITEMS.map(x=>x.key),source:'Respiration V239/V155',nav:'native'};
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
+})();
