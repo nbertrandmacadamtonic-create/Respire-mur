@@ -12664,13 +12664,13 @@ function paint(t){requestAnimationFrame(paint);if(document.hidden||!page.classLi
 `;document.head.appendChild(style);})();
 
 
-/* M.U.R. V253 — point d'interrogation : rotation sur lui-même uniquement */
+/* M.U.R. V254 — point d'interrogation : rotation sur axe horizontal */
 (function(){'use strict';
-if(document.getElementById('mur-v253-question-style'))return;
-const style=document.createElement('style');style.id='mur-v253-question-style';style.textContent=`
-#tests #testsMenu .mur-v247-hero .mur-v251-question{position:absolute!important;right:5%!important;bottom:151px!important;width:34px!important;height:48px!important;z-index:2;pointer-events:none;filter:drop-shadow(0 0 5px #69e8c68a);perspective:150px}
-#tests #testsMenu .mur-v247-hero .mur-v251-question svg{width:100%;height:100%;overflow:visible;animation:mur253selfspin 10s linear infinite;transform-origin:50% 50%;}
-@keyframes mur253selfspin{0%{transform:rotateZ(0deg);opacity:.88}50%{transform:rotateZ(180deg);opacity:1}100%{transform:rotateZ(360deg);opacity:.88}}
+if(document.getElementById('mur-v254-question-style'))return;
+const style=document.createElement('style');style.id='mur-v254-question-style';style.textContent=`
+#tests #testsMenu .mur-v247-hero .mur-v251-question{position:absolute!important;right:5%!important;bottom:151px!important;width:34px!important;height:48px!important;z-index:2;pointer-events:none;filter:drop-shadow(0 0 5px #69e8c68a);perspective:220px;transform-style:preserve-3d}
+#tests #testsMenu .mur-v247-hero .mur-v251-question svg{width:100%;height:100%;overflow:visible;animation:mur254horizontalspin 9s ease-in-out infinite;transform-origin:50% 50%;transform-style:preserve-3d;backface-visibility:visible}
+@keyframes mur254horizontalspin{0%{transform:rotateX(0deg);opacity:.88}25%{transform:rotateX(90deg);opacity:.72}50%{transform:rotateX(180deg);opacity:1}75%{transform:rotateX(270deg);opacity:.72}100%{transform:rotateX(360deg);opacity:.88}}
 @media(prefers-reduced-motion:reduce){#tests #testsMenu .mur-v251-question svg{animation:none!important}}
 `;document.head.appendChild(style);
 const ns='http://www.w3.org/2000/svg';
