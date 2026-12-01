@@ -12549,7 +12549,7 @@ main.app.mur-v247-tests-bg{background-image:linear-gradient(180deg,#07182744,#07
 #tests #testsMenu.mur-v247-menu .test-menu-arrow{display:inline-flex!important;align-items:center;justify-content:center;position:static!important;width:auto!important;min-width:0!important;padding:9px 10px!important;border-radius:15px!important;background:linear-gradient(110deg,#5be69e,#26bfd1)!important;color:#071c28!important;font-size:12px!important;font-weight:800!important;white-space:nowrap;transform:none!important}
 #tests #testsMenu.mur-v247-menu .test-menu-card:disabled .test-menu-arrow{background:#32465b!important;color:#d4e0ea!important}
 #tests #testsMenu.mur-v247-menu #testsRecommendedActions{display:none!important}
-#tests #testsMenu.mur-v247-menu.mur-v247-reading > :not(.mur-v247-explanation){display:none!important}
+#tests #testsMenu.mur-v247-menu.mur-v247-reading{isolation:auto!important}
 #tests .mur-v247-explanation[hidden]{display:none!important}
 #tests .mur-v247-explanation{padding:10px 0;color:#f5f8ff}
 #tests .mur-v247-explanation p{line-height:1.6;color:#d4e0ea}
@@ -12568,22 +12568,24 @@ menu.classList.add('mur-v247-menu');
 const lang=()=>/^en/i.test(document.documentElement.lang||'fr')?'en':'fr';
 const hero=document.createElement('section');hero.className='mur-v247-hero';hero.innerHTML='<div class="mur-v247-kicker"></div><h3></h3><div class="mur-v247-links"></div><img class="mur-v247-face" alt="" aria-hidden="true">';hero.querySelector('img').src=face;
 const measure=document.createElement('div');measure.className='mur-v247-kicker mur-v247-measure';
-const expl=document.createElement('section');expl.className='mur-v247-explanation';expl.hidden=true;
+const expl=document.createElement('dialog');expl.className='mur-v247-explanation mur-v259-modal';expl.setAttribute('aria-labelledby','mur-v259-title');
 menu.insertBefore(hero,grid);menu.insertBefore(measure,grid);menu.append(expl);
 let reading=-1,previous=null;
 const links=hero.querySelector('.mur-v247-links');
 const buttons=ids.map((id,i)=>{const b=document.createElement('button');b.type='button';b.className='mur-v247-link';b.innerHTML='<canvas width="84" height="84" aria-hidden="true"></canvas><span></span><span aria-hidden="true">›</span>';b.addEventListener('click',()=>open(i,b));links.append(b);return b});
-function close(){reading=-1;menu.classList.remove('mur-v247-reading');expl.hidden=true;previous?.focus();previous=null;}
-function open(i,button){reading=i;previous=button;const c=copy[lang()];expl.replaceChildren();const back=document.createElement('button');back.type='button';back.className='secondary';back.textContent='‹ '+c.back;back.onclick=close;const title=document.createElement('h2');title.textContent=c.names[i];const p=document.createElement('p');p.textContent=c.desc[i];const note=document.createElement('p');note.textContent=c.note;expl.append(back,title,p,note);expl.hidden=false;menu.classList.add('mur-v247-reading');page.scrollTop=0;back.focus();}
+function close(){reading=-1;if(expl.open)expl.close();previous?.focus({preventScroll:true});previous=null;}
+expl.addEventListener('cancel',e=>{e.preventDefault();close();});
+expl.addEventListener('click',e=>{if(e.target===expl)close();});
+function open(i,button){reading=i;previous=button;const c=copy[lang()];expl.replaceChildren();const panel=document.createElement('div');panel.className='mur-v259-panel';const back=document.createElement('button');back.type='button';back.className='mur-v259-close';back.textContent='×';back.setAttribute('aria-label',lang()==='fr'?'Fermer':'Close');back.onclick=close;const title=document.createElement('h2');title.id='mur-v259-title';title.textContent=c.names[i];const p=document.createElement('p');p.textContent=c.desc[i];const note=document.createElement('p');note.textContent=c.note;panel.append(back,title,p,note);expl.append(panel);if(!expl.open)expl.showModal();back.focus({preventScroll:true});}
 function labels(){const c=copy[lang()];hero.querySelector('.mur-v247-kicker').textContent=c.understand;hero.querySelector('h3').textContent=c.discover;measure.textContent=c.measure;buttons.forEach((b,i)=>b.querySelector('span').textContent=c.names[i]);ids.forEach((id,i)=>{const card=document.getElementById(id),arrow=card?.querySelector('.test-menu-arrow');if(!arrow)return;const value=card.disabled?c.locked:i===2?c.view:card.classList.contains('done')?c.again:c.start;if(arrow.textContent!==value)arrow.textContent=value;});}
 function sync(){const active=page.classList.contains('active')&&page.classList.contains('tests-screen-menu');app.classList.toggle('mur-v247-tests-bg',page.classList.contains('active')&&(page.classList.contains('tests-screen-menu')||page.classList.contains('tests-screen-kis')||page.classList.contains('tests-screen-now')||page.dataset.screen==='now'));if(!active&&reading>=0)close();labels();}
 new MutationObserver(sync).observe(page,{attributes:true,attributeFilter:['class','data-screen']});
 new MutationObserver(()=>{if(reading>=0)close();labels()}).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 ids.forEach(id=>{const el=document.getElementById(id);if(el)new MutationObserver(labels).observe(el,{attributes:true,attributeFilter:['class','disabled']});});
 // A return through the existing bottom navigation also closes the explanation.
-document.addEventListener('click',e=>{const nav=e.target.closest('button,a');if(reading>=0&&nav&&!menu.contains(nav))close();},true);
+document.addEventListener('click',e=>{const nav=e.target.closest('button,a');if(reading>=0&&nav&&!menu.contains(nav)&&!expl.contains(nav))close();},true);
 sync();let last=0;const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-function paint(t){requestAnimationFrame(paint);if(document.hidden||!page.classList.contains('active')||!page.classList.contains('tests-screen-menu')||reading>=0||t-last<33)return;last=t;buttons.forEach((b,i)=>{const ctx=b.querySelector('canvas').getContext('2d');if(!ctx)return;ctx.clearRect(0,0,84,84);const a=(reduce.matches?0:t*.00042)+i*.23,co=Math.cos(a),si=Math.sin(a);for(const [x,y,z] of points){const d=(x*si+z*co+1)*.5;ctx.fillStyle=`rgba(110,222,255,${.22+.75*d})`;ctx.beginPath();ctx.arc(42+(x*co-z*si)*35,42+y*35,.8+1.25*d,0,Math.PI*2);ctx.fill();}})}requestAnimationFrame(paint);
+function paint(t){requestAnimationFrame(paint);if(document.hidden||!page.classList.contains('active')||!page.classList.contains('tests-screen-menu')||t-last<33)return;last=t;buttons.forEach((b,i)=>{const ctx=b.querySelector('canvas').getContext('2d');if(!ctx)return;ctx.clearRect(0,0,84,84);const a=(reduce.matches?0:t*.00042)+i*.23,co=Math.cos(a),si=Math.sin(a);for(const [x,y,z] of points){const d=(x*si+z*co+1)*.5;ctx.fillStyle=`rgba(110,222,255,${.22+.75*d})`;ctx.beginPath();ctx.arc(42+(x*co-z*si)*35,42+y*35,.8+1.25*d,0,Math.PI*2);ctx.fill();}})}requestAnimationFrame(paint);
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
 })();
@@ -12703,3 +12705,17 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 #tests #testNow button[onclick*="finishNow"]{margin-top:7px!important;min-height:44px!important;padding:8px 12px!important}
 @media(min-height:850px){#tests #testNow .mur-now-v96-panel{padding:10px 12px!important}#tests #testNow .mur-now-v96-grid{gap:8px!important}}
 `;document.head.appendChild(style);})();
+
+/* V259 — fenêtres COMPRENDRE, sans changement de page. */
+(()=>{const css=document.createElement('style');css.id='mur-v259-modal-style';css.textContent=`
+#tests .mur-v259-modal:not([open]){display:none!important}
+#tests .mur-v259-modal[open]{position:fixed!important;inset:0!important;margin:auto!important;width:min(400px,calc(100vw - 32px))!important;max-width:calc(100vw - 32px)!important;max-height:85dvh!important;height:fit-content!important;padding:0!important;border:1px solid #78c5db55!important;border-radius:24px!important;background:linear-gradient(145deg,#173344f5,#0b192cf7)!important;color:#f5f8ff!important;box-shadow:0 24px 80px #0008!important;overflow:auto!important;box-sizing:border-box!important;animation:mur259appear .22s ease-out}
+#tests .mur-v259-modal::backdrop{background:#030e1c88;backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
+#tests .mur-v259-panel{position:relative;padding:28px 24px 22px;text-align:left}
+#tests .mur-v259-panel h2{margin:0 38px 20px 0;font-size:23px;line-height:1.2;color:#f5f8ff}
+#tests .mur-v259-panel p{font-size:15px;line-height:1.65;margin:0 0 14px;color:#d4e0ea}
+#tests .mur-v259-panel p:last-child{margin-bottom:0;color:#9ebaca;font-size:13px}
+#tests .mur-v259-panel .mur-v259-close{position:absolute;top:12px;right:12px;width:36px;height:36px;min-height:0;padding:0;margin:0;border:1px solid #a3d8f342;border-radius:12px;background:#ffffff0b;color:#e5f5ff;font-size:25px;line-height:1;display:grid;place-items:center;box-shadow:none}
+@keyframes mur259appear{from{opacity:0;transform:translateY(7px) scale(.98)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){#tests .mur-v259-modal[open]{animation:none}}
+`;document.head.append(css);})();
