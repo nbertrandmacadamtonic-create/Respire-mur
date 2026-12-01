@@ -12664,15 +12664,14 @@ function paint(t){requestAnimationFrame(paint);if(document.hidden||!page.classLi
 `;document.head.appendChild(style);})();
 
 
-/* M.U.R. V251 — question mark near NeuroFlex brain; decorative only */
+/* M.U.R. V253 — point d'interrogation : rotation sur lui-même uniquement */
 (function(){'use strict';
-if(document.getElementById('mur-v251-question-style'))return;
-const style=document.createElement('style');style.id='mur-v251-question-style';style.textContent=`
-#tests #testsMenu .mur-v247-hero .mur-v251-question{position:absolute!important;right:5%!important;bottom:151px!important;width:34px!important;height:48px!important;z-index:2;pointer-events:none;filter:drop-shadow(0 0 5px #69e8c68a);perspective:150px;animation:mur251float 7s ease-in-out infinite}
-#tests #testsMenu .mur-v251-question svg{width:100%;height:100%;overflow:visible;animation:mur251turn 9s ease-in-out infinite;transform-origin:center;}
-@keyframes mur251float{0%,100%{transform:translate(0,0)}50%{transform:translate(-5px,-8px)}}
-@keyframes mur251turn{0%,100%{transform:rotateY(-22deg) rotateZ(-5deg);opacity:.83}50%{transform:rotateY(22deg) rotateZ(5deg);opacity:1}}
-@media(prefers-reduced-motion:reduce){#tests #testsMenu .mur-v251-question,#tests #testsMenu .mur-v251-question svg{animation:none!important}}
+if(document.getElementById('mur-v253-question-style'))return;
+const style=document.createElement('style');style.id='mur-v253-question-style';style.textContent=`
+#tests #testsMenu .mur-v247-hero .mur-v251-question{position:absolute!important;right:5%!important;bottom:151px!important;width:34px!important;height:48px!important;z-index:2;pointer-events:none;filter:drop-shadow(0 0 5px #69e8c68a);perspective:150px}
+#tests #testsMenu .mur-v247-hero .mur-v251-question svg{width:100%;height:100%;overflow:visible;animation:mur253selfspin 10s linear infinite;transform-origin:50% 50%;}
+@keyframes mur253selfspin{0%{transform:rotateZ(0deg);opacity:.88}50%{transform:rotateZ(180deg);opacity:1}100%{transform:rotateZ(360deg);opacity:.88}}
+@media(prefers-reduced-motion:reduce){#tests #testsMenu .mur-v251-question svg{animation:none!important}}
 `;document.head.appendChild(style);
 const ns='http://www.w3.org/2000/svg';
 function install(){const hero=document.querySelector('#tests #testsMenu .mur-v247-hero');if(!hero||hero.querySelector('.mur-v251-question'))return;const el=document.createElement('span');el.className='mur-v251-question';el.setAttribute('aria-hidden','true');const svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 40 56');const path=document.createElementNS(ns,'path');path.setAttribute('d','M7 15 C7 2 32 0 33 15 C34 25 20 25 20 37');path.setAttribute('fill','none');path.setAttribute('stroke','none');svg.append(path);el.append(svg);hero.append(el);const len=path.getTotalLength();for(let i=0;i<=Math.ceil(len/2.5);i++){const pt=path.getPointAtLength(Math.min(len,i*2.5));for(let j=-1;j<=1;j++){const c=document.createElementNS(ns,'circle');c.setAttribute('cx',pt.x+j*1.65);c.setAttribute('cy',pt.y);c.setAttribute('r',j===0?'1.05':'.65');c.setAttribute('fill',j===0?'#abffe0':'#58d8c6');c.setAttribute('opacity',j===0?'.98':'.64');svg.append(c);}}for(let i=0;i<9;i++){const c=document.createElementNS(ns,'circle');c.setAttribute('cx',20+(i%3-1)*1.8);c.setAttribute('cy',46+(Math.floor(i/3)-1)*1.8);c.setAttribute('r','.95');c.setAttribute('fill','#a1fbe2');svg.append(c);}}
