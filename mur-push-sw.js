@@ -77,12 +77,34 @@ self.addEventListener('notificationclick', event => {
 
     // Si M.U.R. est déjà lancé, naviguer d'abord cette fenêtre vers la page
     // demandée. Une ouverture directe d'une nouvelle PWA peut revenir à l'accueil.
-    const ordered = isAdmin ? [landing, ...inScope.filter(p => p !== landing)] : inScope;
+    const appPages = inScope.filter(p => {
+      const path = new URL(p.url).pathname;
+      const base = new URL(self.registration.scope).pathname;
+      return path === base || path === base+'index.html';
+    }).sort((a,b)=>Number(b.focused)-Number(a.focused) || Number(b.visibilityState==='visible')-Number(a.visibilityState==='visible'));
+    if (!isAdmin) {
+      for (const page of appPages) {
+        try {
+          await page.focus();
+          const acknowledged = await new Promise(resolve => {
+            const channel = new MessageChannel();
+            const finish = value => { clearTimeout(timer); channel.port1.close(); resolve(value); };
+            const timer = setTimeout(()=>finish(false), 1200);
+            channel.port1.onmessage = e => finish(e.data?.type==='MUR_DAILY_OPEN_ACK' && e.data.question===question);
+            try { page.postMessage({type:'MUR_DAILY_OPEN',question},[channel.port2]); }
+            catch (_) { finish(false); }
+          });
+          if (acknowledged) return;
+        } catch (error) { console.warn('[MUR Push] Ouverture directe impossible',error); }
+      }
+    }
+    const ordered = isAdmin ? [landing, ...inScope.filter(p => p !== landing)] : appPages;
     for (const page of ordered) {
       if (!page) continue;
       try {
         const navigated = await page.navigate(target);
-        const focused = await (navigated || page).focus();
+        if (!navigated) continue;
+        const focused = await navigated.focus();
         if (focused) return;
       } catch (error) {
         console.warn('[MUR Push] Navigation impossible, nouvel essai :',error);

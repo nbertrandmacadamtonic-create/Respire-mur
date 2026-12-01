@@ -301,6 +301,7 @@
     const clock=parisClock();
     if(!activeReminderTimes.includes(clock.minute))return;
     if(!markScheduledSlot(clock))return;
+    hideIntroductionForNotification();
     showQuestion(scheduledQuestion(clock.day,clock.minute));
   }
   function startForegroundReminders(){
@@ -694,6 +695,21 @@
     setTimeout(()=>{hideIntroductionForNotification();showQuestion(question);},450);
     sessionStorage.removeItem(LOCAL_Q);
   }
+  // V20.7 : écouter avant toute opération réseau, même si update() échoue.
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.addEventListener('message', event => {
+      if (event.data?.type !== 'MUR_DAILY_OPEN') return;
+      const question = Number(event.data.question);
+      if (!Number.isInteger(question) || question < 0 || question > 3) return;
+      const open = () => {
+        hideIntroductionForNotification();
+        showQuestion(question);
+        if ($('mur-daily-question')) event.ports?.[0]?.postMessage({type:'MUR_DAILY_OPEN_ACK',question});
+      };
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded',open,{once:true});
+      else open();
+    });
+  }
   async function boot(){
     watchRecentHistoryColors();
     mountSettings();
@@ -716,11 +732,7 @@
       try{
         const registration = await navigator.serviceWorker.register(SW,{scope:'./',updateViaCache:'none'});
         await registration.update();
-        navigator.serviceWorker.addEventListener('message',event=>{
-          if(event.data?.type==='MUR_DAILY_OPEN'){
-            hideIntroductionForNotification();showQuestion(Number(event.data.question));
-          }
-        });
+
       }catch(e){console.warn('[MUR Push] Enregistrement impossible',e);}
     }
   }
