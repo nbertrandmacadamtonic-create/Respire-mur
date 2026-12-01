@@ -12664,14 +12664,14 @@ function paint(t){requestAnimationFrame(paint);if(document.hidden||!page.classLi
 `;document.head.appendChild(style);})();
 
 
-/* M.U.R. V256 — point d'interrogation centré sur le cerveau, rotation axe vertical */
+/* M.U.R. V257 — point d'interrogation mieux centré sur le cerveau, rotation axe vertical */
 (function(){'use strict';
-if(document.getElementById('mur-v256-question-style'))return;
-const style=document.createElement('style');style.id='mur-v256-question-style';style.textContent=`
-#tests #testsMenu .mur-v247-hero .mur-v251-question{position:absolute!important;left:77%!important;top:48%!important;width:34px!important;height:48px!important;z-index:2;pointer-events:none;filter:drop-shadow(0 0 5px #69e8c68a);perspective:220px;transform:translate(-50%,-50%)!important;transform-style:preserve-3d}
-#tests #testsMenu .mur-v247-hero .mur-v251-question svg{width:100%;height:100%;overflow:visible;animation:mur256verticalspin 9s ease-in-out infinite;transform-origin:50% 50%;transform-style:preserve-3d;backface-visibility:visible}
-@keyframes mur256verticalspin{0%{transform:rotateY(0deg);opacity:.88}25%{transform:rotateY(90deg);opacity:.72}50%{transform:rotateY(180deg);opacity:1}75%{transform:rotateY(270deg);opacity:.72}100%{transform:rotateY(360deg);opacity:.88}}
-@media(max-width:390px){#tests #testsMenu .mur-v247-hero .mur-v251-question{left:78%!important;top:49%!important;width:31px!important;height:44px!important}}
+if(document.getElementById('mur-v257-question-style'))return;
+const style=document.createElement('style');style.id='mur-v257-question-style';style.textContent=`
+#tests #testsMenu .mur-v247-hero .mur-v251-question{position:absolute!important;left:76.5%!important;top:60%!important;width:34px!important;height:48px!important;z-index:2;pointer-events:none;filter:drop-shadow(0 0 5px #69e8c68a);perspective:220px;transform:translate(-50%,-50%)!important;transform-style:preserve-3d}
+#tests #testsMenu .mur-v247-hero .mur-v251-question svg{width:100%;height:100%;overflow:visible;animation:mur257verticalspin 9s ease-in-out infinite;transform-origin:50% 50%;transform-style:preserve-3d;backface-visibility:visible}
+@keyframes mur257verticalspin{0%{transform:rotateY(0deg);opacity:.88}25%{transform:rotateY(90deg);opacity:.72}50%{transform:rotateY(180deg);opacity:1}75%{transform:rotateY(270deg);opacity:.72}100%{transform:rotateY(360deg);opacity:.88}}
+@media(max-width:390px){#tests #testsMenu .mur-v247-hero .mur-v251-question{left:77%!important;top:61%!important;width:31px!important;height:44px!important}}
 @media(prefers-reduced-motion:reduce){#tests #testsMenu .mur-v251-question svg{animation:none!important}}
 `;document.head.appendChild(style);
 const ns='http://www.w3.org/2000/svg';
