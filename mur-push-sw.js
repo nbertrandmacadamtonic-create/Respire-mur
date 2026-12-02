@@ -108,8 +108,8 @@ self.addEventListener('notificationclick', event => {
         if(await ack)return;
         if(stored){
           try{const cache=await caches.open(INBOX_CACHE);if(!await cache.match(inboxKey()))return;}catch(e){}
-          // Une fenêtre peut reprendre après le délai : ne pas la recharger si focus a réussi.
-          if(await Promise.race([focus,new Promise(r=>setTimeout(()=>r(false),500))]))return;
+          // Le focus seul ne prouve pas que la question est affichée : poursuivre vers URL.
+          await Promise.race([focus,new Promise(r=>setTimeout(()=>r(false),500))]);
         }
       }
     }
