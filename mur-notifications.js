@@ -10,7 +10,7 @@
 (() => {
   'use strict';
   const VAPID_PUBLIC_KEY = 'BJsM0BizcjKsez64-pAqRBUy0ICoG89yxpZvDVMCMlHOhEjL369IMz5WmJfE4lMlg1TuMycBiReQJSlwd039fuI';
-  const SW = './mur-push-sw.js?v=20-8';
+  const SW = './mur-push-sw.js?v=20-9';
   const LOCAL_Q = 'mur-daily-pending';
   const LOCAL_TIMES = 'mur-daily-times-v20';
   const labels = ['Énergie', 'Respiration', 'Mental', 'Corps'];
@@ -327,9 +327,10 @@
     if($('mur-nf-visual-v204'))return;
     const st=document.createElement('style');st.id='mur-nf-visual-v204';
     st.textContent=`
-      #mur-daily-question{position:fixed;inset:0;z-index:2147483500;display:grid;
+      #mur-daily-question{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;box-sizing:border-box;z-index:2147483500;display:grid;
         place-items:center;padding:14px;background:rgba(3,11,23,.89);backdrop-filter:blur(9px);
         -webkit-backdrop-filter:blur(9px);color:#fff}
+      #mur-daily-question::backdrop{background:transparent;}
       #mur-daily-question .mur-nf-card{--mur-nf-accent:#71c8e8;position:relative;overflow-y:auto;
         overflow-x:hidden;width:min(100%,415px);max-height:94dvh;padding:17px 19px 15px;
         border-radius:25px;border:1px solid #91c6d45a;
@@ -462,7 +463,7 @@
     if(activeReminderTimes.includes(now.minute))markScheduledSlot(now);
     $('mur-daily-question')?.remove();
     ensureQuestionStyles();
-    const veil=document.createElement('div');veil.id='mur-daily-question';
+    const veil=document.createElement('dialog');veil.id='mur-daily-question';
     veil.setAttribute('role','dialog');veil.setAttribute('aria-modal','true');
     veil.setAttribute('aria-labelledby','mur-nf-heading');
     const card=document.createElement('div');card.className='mur-nf-card';
@@ -480,6 +481,8 @@
       <div class="mur-nf-bottom"><button id="mur-daily-later" class="mur-nf-later" type="button">Plus tard</button>
       <span class="mur-nf-info">Votre réponse alimente<br>votre suivi personnel</span></div>`;
     veil.appendChild(card);document.body.append(veil);
+    if(typeof veil.showModal==='function'){try{veil.showModal();}catch(e){veil.setAttribute('open','');}}else veil.setAttribute('open','');
+    veil.addEventListener('cancel',e=>{e.preventDefault();veil.remove();});
     const wrap=$('mur-daily-options');
     for(let value=0;value<5;value++){
       const b=document.createElement('button');b.type='button';b.className='mur-nf-choice';
@@ -686,18 +689,20 @@
   }
   // V20.8 — réception durable en complément du message du service worker.
   const INBOX_CACHE='mur-daily-click-v208';
-  const inboxKey=()=>new URL('./__mur_daily_click_v208__',location.href).href;
+  const inboxKey=()=>new URL('./__mur_daily_click_v208__',new URL(SW,document.baseURI)).href;
   const handledClicks=new Set();
   let inboxBusy=false;
+  let pendingRequest=null;
   function openDailyRequest(request){
     const question=Number(request.question);
     if(!Number.isInteger(question)||question<0||question>3)return false;
+    if(document.hidden || !document.body)return false;
     if(request.id && handledClicks.has(request.id))return true;
     try{
       hideIntroductionForNotification();
       showQuestion(question);
       const dialog=$('mur-daily-question');
-      if(!dialog || dialog.querySelector('#mur-nf-heading')?.textContent!==labels[question])return false;
+      if(!dialog || dialog.querySelector('#mur-nf-heading')?.textContent!==labels[question] || !dialog.getClientRects().length)return false;
       if(request.id)handledClicks.add(request.id);
       return true;
     }catch(e){console.warn('[MUR] Ouverture question',e);return false;}
@@ -715,13 +720,14 @@
       const cache=await caches.open(INBOX_CACHE);const response=await cache.match(inboxKey());
       if(!response)return false;
       const request=await response.json();
-      if(!request.id || !Number.isFinite(request.createdAt) || Date.now()-request.createdAt>120000){await clearClick(request);return false;}
+      if(!request.id || !Number.isFinite(request.createdAt) || Date.now()-request.createdAt>600000){await clearClick(request);return false;}
       if(document.hidden)return false;
       if(openDailyRequest(request)){await clearClick(request);return true;}
     }catch(e){console.warn('[MUR] Lecture inbox',e);}finally{inboxBusy=false;}
     return false;
   }
   async function handleDailyOpen(){
+    if(document.hidden)return;
     const params=new URLSearchParams(location.search);
     if(!params.has('mur_daily') && !sessionStorage.getItem(LOCAL_Q))return;
     const requested=params.has('mur_q')?Number(params.get('mur_q')):-1;
@@ -736,27 +742,34 @@
     navigator.serviceWorker.addEventListener('message',event=>{
       if(event.data?.type!=='MUR_DAILY_OPEN')return;
       const request=event.data;
+      pendingRequest=request;
       const open=()=>{
         if(openDailyRequest(request)){
           event.ports?.[0]?.postMessage({type:'MUR_DAILY_OPEN_ACK',question:Number(request.question),id:request.id});
+          pendingRequest=null;
           clearClick(request);
         }
       };
       if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',open,{once:true});else open();
     });
   }
+  async function resumeDaily(){
+    if(document.hidden)return;
+    if(pendingRequest && openDailyRequest(pendingRequest)){
+      const request=pendingRequest;pendingRequest=null;await clearClick(request);
+    }
+    await handleDailyOpen();await readInbox();
+  }
   async function boot(){
-    watchRecentHistoryColors();
-    mountSettings();
-    ensureDailyStatsPanel();
-    renderDailyStats();
-    setTimeout(loadCloudEvents,850);
-    setTimeout(async()=>{await handleDailyOpen();await readInbox();},450);
-    const resumeDaily=async()=>{if(!document.hidden){await handleDailyOpen();await readInbox();}};
+    // Installer les reprises avant tout montage UI ou appel réseau.
     document.addEventListener('visibilitychange',resumeDaily);
     window.addEventListener('focus',resumeDaily);
     window.addEventListener('pageshow',resumeDaily);
-    window.setInterval(()=>{if(!document.hidden)readInbox();},2000);
+    window.addEventListener('resume',resumeDaily);
+    window.setInterval(resumeDaily,1000);
+    setTimeout(resumeDaily,450);
+    try{watchRecentHistoryColors();mountSettings();ensureDailyStatsPanel();renderDailyStats();}catch(e){console.warn('[MUR] Initialisation visuelle',e);}
+    setTimeout(loadCloudEvents,850);
     // Lire les horaires communs au compte dès que la session est chargée.
     setTimeout(loadRemoteSchedule, 600);
     startForegroundReminders();

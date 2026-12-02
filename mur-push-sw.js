@@ -78,6 +78,9 @@ self.addEventListener('notificationclick', event => {
   const target = isAdmin ? signupLandingUrl(isTest) : dailyUrl(question);
 
   event.waitUntil((async () => {
+    // Persister avant toute opération de focus, même si iOS ne liste aucune fenêtre.
+    const request = isAdmin ? null : {type:'MUR_DAILY_OPEN',question,id:Date.now()+'-'+Math.random().toString(36).slice(2),createdAt:Date.now()};
+    const stored = request ? await saveClick(request) : false;
     const pages = await self.clients.matchAll({type:'window',includeUncontrolled:true});
     const inScope = pages.filter(page => page.url.startsWith(self.registration.scope));
     const landing = inScope.find(page => new URL(page.url).pathname.endsWith('/nouvelle-inscription.html'));
@@ -90,27 +93,24 @@ self.addEventListener('notificationclick', event => {
       return path === base || path === base+'index.html';
     }).sort((a,b)=>Number(b.focused)-Number(a.focused) || Number(b.visibilityState==='visible')-Number(a.visibilityState==='visible'));
     if (!isAdmin) {
-      const request={type:'MUR_DAILY_OPEN',question,id:Date.now()+'-'+Math.random().toString(36).slice(2),createdAt:Date.now()};
-      // Même si iOS suspend la page ou perd postMessage, elle relira cette boîte.
-      // Ne pas créer de boîte si aucune fenêtre M.U.R. n'existe : l'URL suffit.
       if(appPages.length){
         const page=appPages[0];
-        const stored=await saveClick(request);
-        let focused=false;
-        try { await page.focus(); focused=true; } catch(e){console.warn('[MUR] Focus',e);}
-        try {
-          const acknowledged=await new Promise(resolve=>{
-            const channel=new MessageChannel();
-            let done=false;
-            const finish=value=>{if(done)return;done=true;clearTimeout(timer);channel.port1.close();resolve(value);};
-            const timer=setTimeout(()=>finish(false),1800);
-            channel.port1.onmessage=e=>finish(e.data?.type==='MUR_DAILY_OPEN_ACK' && e.data.question===question && e.data.id===request.id);
-            try{page.postMessage(request,[channel.port2]);}catch(e){finish(false);}
-          });
-          if(acknowledged)return;
-        } catch(e){console.warn('[MUR] Message',e);}
-        // Une page ancienne n'écoute pas la boîte : conserver le secours URL.
-        if(stored){try{const cache=await caches.open(INBOX_CACHE);if(!await cache.match(inboxKey())&&focused)return;}catch(e){}}
+        // Envoyer AVANT focus : ne pas attendre la reprise de la fenêtre.
+        const ack=new Promise(resolve=>{
+          const channel=new MessageChannel();let done=false;
+          const finish=value=>{if(done)return;done=true;clearTimeout(timer);channel.port1.close();resolve(value);};
+          const timer=setTimeout(()=>finish(false),2500);
+          channel.port1.onmessage=e=>finish(e.data?.type==='MUR_DAILY_OPEN_ACK' && e.data.id===request.id && e.data.question===question);
+          try{page.postMessage(request,[channel.port2]);}catch(e){finish(false);}
+        });
+        // Déclencher focus dans le même tour, sans bloquer la livraison.
+        const focus=page.focus().then(()=>true,()=>false);
+        if(await ack)return;
+        if(stored){
+          try{const cache=await caches.open(INBOX_CACHE);if(!await cache.match(inboxKey()))return;}catch(e){}
+          // Une fenêtre peut reprendre après le délai : ne pas la recharger si focus a réussi.
+          if(await Promise.race([focus,new Promise(r=>setTimeout(()=>r(false),500))]))return;
+        }
       }
     }
     const ordered = isAdmin ? [landing, ...inScope.filter(p => p !== landing)] : appPages;
