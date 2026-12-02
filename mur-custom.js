@@ -12719,3 +12719,49 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 @keyframes mur259appear{from{opacity:0;transform:translateY(7px) scale(.98)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){#tests .mur-v259-modal[open]{animation:none}}
 `;document.head.append(css);})();
+
+/* V260 — métamorphose du cerveau original, sans changement de navigation. */
+(()=>{'use strict';
+const css=document.createElement('style');css.id='mur-v260-morph-style';css.textContent=`
+#tests #testsMenu .mur-v247-hero.mur260-ready .mur-v251-question{display:none!important}
+#tests #testsMenu .mur-v247-hero .mur260-canvas{position:absolute!important;pointer-events:none!important;z-index:0!important;mask-image:none!important;-webkit-mask-image:none!important;object-fit:fill!important;}
+@media(prefers-reduced-motion:reduce){#tests #testsMenu .mur-v247-hero .mur260-canvas{display:none!important}#tests #testsMenu .mur-v247-hero.mur260-ready .mur-v247-face:not(canvas){opacity:1!important}}
+`;document.head.append(css);
+const installed=new WeakSet();
+function install(){
+ const hero=document.querySelector('#tests #testsMenu .mur-v247-hero');
+ const img=hero?.querySelector('img.mur-v247-face');
+ if(!img||installed.has(img)||!img.complete||!img.naturalWidth)return;
+ installed.add(img);
+ const canvas=document.createElement('canvas');canvas.className='mur260-canvas';canvas.setAttribute('aria-hidden','true');
+ const ctx=canvas.getContext('2d');if(!ctx)return;
+ const source=document.createElement('canvas');source.width=source.height=180;const sc=source.getContext('2d',{willReadFrequently:true});if(!sc)return;
+ const ratio=Math.min(180/img.naturalWidth,180/img.naturalHeight), iw=img.naturalWidth*ratio,ih=img.naturalHeight*ratio;
+ sc.drawImage(img,(180-iw)/2,(180-ih)/2,iw,ih);
+ let pixels;try{pixels=sc.getImageData(0,0,180,180).data}catch(e){return;}
+ const raw=[];for(let y=2;y<178;y+=2)for(let x=2;x<178;x+=2){const i=(y*180+x)*4,r=pixels[i],g=pixels[i+1],b=pixels[i+2],a=pixels[i+3];const v=Math.max(r,g,b);if(a>100&&v>85&&v-Math.min(r,g,b)>22){raw.push({x,y,r,g,b,v})}}
+ if(raw.length<100)return;
+ const count=Math.min(1400,raw.length),points=raw.filter((_,i)=>Math.floor(i*count/raw.length)!==Math.floor((i-1)*count/raw.length)).slice(0,count);
+ // Sample the question mark silhouette, including its separate dot.
+ sc.clearRect(0,0,180,180);sc.fillStyle='#fff';sc.font='bold 142px Arial, sans-serif';sc.textAlign='center';sc.textBaseline='middle';sc.fillText('?',90,94);
+ const q=sc.getImageData(0,0,180,180).data,targets=[];for(let y=0;y<180;y+=2)for(let x=0;x<180;x+=2)if(q[(y*180+x)*4+3]>180)targets.push({x,y});
+ if(!targets.length)return;
+ const order=(a,b)=>a.y-b.y||a.x-b.x;points.sort(order);targets.sort(order);
+ points.forEach((p,i)=>{const t=targets[Math.min(targets.length-1,Math.floor(i*targets.length/points.length))];p.tx=t.x;p.ty=t.y;p.phase=(i*2.399963)%6.283;});
+ hero.append(canvas);hero.classList.add('mur260-ready');
+ let w=0,h=0,elapsed=0,last=0,raf=0;const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+ function resize(){const a=img.getBoundingClientRect(),b=hero.getBoundingClientRect();if(!a.width||!a.height)return false;canvas.style.left=(a.left-b.left-hero.clientLeft)+'px';canvas.style.top=(a.top-b.top-hero.clientTop)+'px';canvas.style.width=a.width+'px';canvas.style.height=a.height+'px';const d=Math.min(devicePixelRatio||1,2);if(w!==a.width||h!==a.height){w=a.width;h=a.height;canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);}return true;}
+ const smooth=t=>t*t*(3-2*t);const clamp=t=>Math.max(0,Math.min(1,t));
+ function frame(now){if(!img.isConnected){cancelAnimationFrame(raf);return;}raf=requestAnimationFrame(frame);const dt=last?Math.min(now-last,80):0;last=now;if(document.hidden||!hero.getClientRects().length||!resize())return;
+ if(reduce.matches){img.style.opacity='1';ctx.clearRect(0,0,canvas.width,canvas.height);return;}
+ elapsed=(elapsed+dt)%16000;const t=elapsed/1000;let m=t<3?0:t<7?smooth((t-3)/4):t<10?1:t<14?1-smooth((t-10)/4):0;
+ const blend=smooth(clamp(m/.22));img.style.opacity=String(1-blend);ctx.clearRect(0,0,canvas.width,canvas.height);if(blend===0)return;
+ const scale=Math.min(canvas.width,canvas.height)/180,ox=(canvas.width-180*scale)/2,oy=(canvas.height-180*scale)/2;const scatter=Math.sin(Math.PI*m)*7;
+ for(const p of points){const x=ox+scale*(p.x+(p.tx-p.x)*m+Math.sin(p.phase+t)*scatter),y=oy+scale*(p.y+(p.ty-p.y)*m+Math.cos(p.phase+t)*scatter);const k=clamp(p.tx/180),r=Math.round(p.r*(1-m)+(75+85*k)*m),g=Math.round(p.g*(1-m)+(235-65*k)*m),b=Math.round(p.b*(1-m)+250*m);ctx.fillStyle=`rgba(${r},${g},${b},${blend*(.5+.45*p.v/255)})`;ctx.beginPath();ctx.arc(x,y,Math.max(.55,scale*(.78+.22*m)),0,Math.PI*2);ctx.fill();}
+ }
+ raf=requestAnimationFrame(frame);
+}
+function scan(){const img=document.querySelector('#tests #testsMenu .mur-v247-hero img.mur-v247-face');if(img&&!img.complete){img.addEventListener('load',install,{once:true});}else install();}
+function boot(){scan();const root=document.getElementById('testsMenu');if(root)new MutationObserver(scan).observe(root,{childList:true,subtree:true});}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+})();
