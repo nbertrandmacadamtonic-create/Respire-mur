@@ -10,7 +10,7 @@
 (() => {
   'use strict';
   const VAPID_PUBLIC_KEY = 'BJsM0BizcjKsez64-pAqRBUy0ICoG89yxpZvDVMCMlHOhEjL369IMz5WmJfE4lMlg1TuMycBiReQJSlwd039fuI';
-  const SW = './mur-push-sw.js?v=20-9';
+  const SW = './mur-push-sw.js?v=20-10';
   const LOCAL_Q = 'mur-daily-pending';
   const LOCAL_TIMES = 'mur-daily-times-v20';
   const labels = ['Énergie', 'Respiration', 'Mental', 'Corps'];
@@ -311,16 +311,21 @@
     window.setTimeout(checkForegroundReminder,1_500);
   }
   function hideIntroductionForNotification(){
-    const panel=$('presentation');if(!panel)return;
-    panel.querySelectorAll('video').forEach(v=>{try{v.pause();}catch(e){}});
-    panel.classList.add('hide');panel.style.display='none';
-    if(typeof window.openPresentation==='function' && !window.openPresentation.__murDailyWrapped){
-      const original=window.openPresentation;
-      const wrapped=(...args)=>{panel.style.display='flex';return original(...args);};
-      wrapped.__murDailyWrapped=true;window.openPresentation=wrapped;
+    const panel=$('presentation');
+    if(panel){
+      // Appeler le vrai gestionnaire de Commencer : il invalide les callbacks vidéo.
+      const start=$('murCommencer');
+      if(start)start.click();
+      else if(!panel.classList.contains('hide'))window.enterApp?.();
+      panel.querySelectorAll('video').forEach(v=>{try{v.pause();}catch(e){}});
+      panel.classList.add('hide');
+      panel.style.setProperty('display','none','important');
+      if(typeof window.openPresentation==='function' && !window.openPresentation.__murDailyWrapped){
+        const original=window.openPresentation;
+        const wrapped=(...args)=>{panel.style.removeProperty('display');panel.style.display='flex';return original(...args);};
+        wrapped.__murDailyWrapped=true;window.openPresentation=wrapped;
+      }
     }
-    if(typeof window.switchPageDirect==='function')window.switchPageDirect('home');
-    else if(typeof window.showPage==='function')window.showPage('home');
   }
   // Habillage isolé de la fenêtre : aucune modification aux styles de l'accueil.
   function ensureQuestionStyles(){
