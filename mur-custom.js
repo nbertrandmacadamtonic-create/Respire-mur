@@ -12572,7 +12572,7 @@ const expl=document.createElement('dialog');expl.className='mur-v247-explanation
 menu.insertBefore(hero,grid);menu.insertBefore(measure,grid);menu.append(expl);
 let reading=-1,previous=null;
 const links=hero.querySelector('.mur-v247-links');
-const buttons=ids.map((id,i)=>{const b=document.createElement('button');b.type='button';b.className='mur-v247-link';b.innerHTML='<canvas width="84" height="84" aria-hidden="true"></canvas><span></span><span aria-hidden="true">›</span>';b.addEventListener('click',()=>open(i,b));links.append(b);return b});
+const buttons=ids.map((id,i)=>{const b=document.createElement('button');b.type='button';b.className='mur-v247-link';b.innerHTML='<span class="mur-v275-label"></span><span class="mur-v275-info" aria-hidden="true">i</span>';b.addEventListener('click',()=>open(i,b));links.append(b);return b});
 function close(){reading=-1;if(expl.open)expl.close();previous?.focus({preventScroll:true});previous=null;}
 expl.addEventListener('cancel',e=>{e.preventDefault();close();});
 expl.addEventListener('click',e=>{if(e.target===expl)close();});
@@ -12584,8 +12584,7 @@ new MutationObserver(()=>{if(reading>=0)close();labels()}).observe(document.docu
 ids.forEach(id=>{const el=document.getElementById(id);if(el)new MutationObserver(labels).observe(el,{attributes:true,attributeFilter:['class','disabled']});});
 // A return through the existing bottom navigation also closes the explanation.
 document.addEventListener('click',e=>{const nav=e.target.closest('button,a');if(reading>=0&&nav&&!menu.contains(nav)&&!expl.contains(nav))close();},true);
-sync();let last=0;const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-function paint(t){requestAnimationFrame(paint);if(document.hidden||!page.classList.contains('active')||!page.classList.contains('tests-screen-menu')||t-last<33)return;last=t;buttons.forEach((b,i)=>{const ctx=b.querySelector('canvas').getContext('2d');if(!ctx)return;ctx.clearRect(0,0,84,84);const a=(reduce.matches?0:t*.00042)+i*.23,co=Math.cos(a),si=Math.sin(a);for(const [x,y,z] of points){const d=(x*si+z*co+1)*.5;ctx.fillStyle=`rgba(110,222,255,${.22+.75*d})`;ctx.beginPath();ctx.arc(42+(x*co-z*si)*35,42+y*35,.8+1.25*d,0,Math.PI*2);ctx.fill();}})}requestAnimationFrame(paint);
+sync();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
 })();
@@ -12894,4 +12893,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 ;(()=>{const st=document.createElement('style');st.id='mur-v274-brain-original';st.textContent=`
 #tests #testsMenu.mur-v247-menu .mur-v247-hero{overflow:visible!important;background:none!important;border:0!important;box-shadow:none!important;}
 #tests #testsMenu.mur-v247-menu .mur-v247-hero :is(img.mur-v247-face,canvas.mur260-canvas){background:none!important;border:0!important;box-shadow:none!important;outline:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}
+`;document.head.appendChild(st);})();
+
+/* V275 — pictogrammes information dans Comprendre uniquement. */
+;(()=>{const st=document.createElement('style');st.id='mur-v275-info-icons';st.textContent=`
+#tests #testsMenu.mur-v247-menu .mur-v247-links .mur-v247-link .mur-v275-info{order:-1;display:grid!important;place-items:center;flex:0 0 22px;width:22px;height:22px;border:1px solid #80c4d49c;border-radius:50%;color:#bce9f4;background:transparent;font:600 14px/1 system-ui,sans-serif;margin:0!important;box-shadow:none!important;}
+#tests #testsMenu.mur-v247-menu .mur-v247-links .mur-v247-link .mur-v275-label{margin:0!important;}
 `;document.head.appendChild(st);})();
