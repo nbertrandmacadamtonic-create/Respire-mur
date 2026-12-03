@@ -12871,3 +12871,21 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 #tests #testsMenu.mur-v247-menu .mur-v247-hero :is(img.mur-v247-face,canvas.mur260-canvas){mask-image:none!important;-webkit-mask-image:none!important;}
 #tests #testsMenu.mur-v247-menu .mur-v247-hero::before,#tests #testsMenu.mur-v247-menu .mur-v247-hero::after{content:none!important;display:none!important;}
 `;document.head.appendChild(st);})();
+
+/* M.U.R. V272 — Ici & Maintenant : fond continu, sans cadre extérieur */
+;(()=>{const id='mur-v272-now-sans-cadre';if(document.getElementById(id))return;const s=document.createElement('style');s.id=id;s.textContent=`
+#tests.page.active:is(.tests-screen-now,[data-screen="now"]),
+#tests.page.active:is(.tests-screen-now,[data-screen="now"]) #testNow,
+#tests.page.active:is(.tests-screen-now,[data-screen="now"]) #testNow>section.card,
+#tests.page.active:is(.tests-screen-now,[data-screen="now"]) #testNow .mur-now-v96-grid{
+ background:transparent!important;background-image:none!important;border:0!important;outline:0!important;box-shadow:none!important;border-radius:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+#tests.page.active:is(.tests-screen-now,[data-screen="now"])::before,
+#tests.page.active:is(.tests-screen-now,[data-screen="now"])::after,
+#tests.page.active:is(.tests-screen-now,[data-screen="now"]) #testNow::before,
+#tests.page.active:is(.tests-screen-now,[data-screen="now"]) #testNow::after,
+#tests.page.active:is(.tests-screen-now,[data-screen="now"]) #testNow>section.card::before,
+#tests.page.active:is(.tests-screen-now,[data-screen="now"]) #testNow>section.card::after,
+#tests.page.active:is(.tests-screen-now,[data-screen="now"]) #testNow .mur-now-v96-grid::before,
+#tests.page.active:is(.tests-screen-now,[data-screen="now"]) #testNow .mur-now-v96-grid::after{content:none!important;display:none!important;}
+`;document.head.appendChild(s);})();
