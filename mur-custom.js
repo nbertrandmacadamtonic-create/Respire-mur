@@ -12872,20 +12872,127 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 #tests #testsMenu.mur-v247-menu .mur-v247-hero::before,#tests #testsMenu.mur-v247-menu .mur-v247-hero::after{content:none!important;display:none!important;}
 `;document.head.appendChild(st);})();
 
-/* M.U.R. V272 — Ici & Maintenant : fond continu, sans cadre extérieur */
-;(()=>{const id='mur-v272-now-sans-cadre';if(document.getElementById(id))return;const s=document.createElement('style');s.id=id;s.textContent=`
-#tests.page.active:is(.tests-screen-now,[data-screen="now"]),
-#tests.page.active:is(.tests-screen-now,[data-screen="now"]) #testNow,
-#tests.page.active:is(.tests-screen-now,[data-screen="now"]) #testNow>section.card,
-#tests.page.active:is(.tests-screen-now,[data-screen="now"]) #testNow .mur-now-v96-grid{
- background:transparent!important;background-image:none!important;border:0!important;outline:0!important;box-shadow:none!important;border-radius:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+
+/* V273 — cerveau NeuroFlex rendu 100% sur canvas transparent */
+;(()=>{'use strict';
+const STYLE_ID='mur-v273-brain-canvas-style';
+if(document.getElementById(STYLE_ID)) return;
+const st=document.createElement('style'); st.id=STYLE_ID; st.textContent=`
+#tests #testsMenu.mur-v247-menu .mur-v247-hero{position:relative!important;overflow:visible!important;}
+#tests #testsMenu.mur-v247-menu .mur-v247-hero img.mur-v247-face{opacity:0!important;background:transparent!important;border:0!important;box-shadow:none!important;}
+#tests #testsMenu.mur-v247-menu .mur-v247-hero canvas.mur260-canvas{display:none!important;opacity:0!important;}
+#tests #testsMenu.mur-v247-menu .mur-v247-hero .mur273-canvas{position:absolute!important;pointer-events:none!important;z-index:0!important;background:transparent!important;border:0!important;box-shadow:none!important;}
+`; document.head.appendChild(st);
+
+const installed=new WeakSet();
+function smooth(t){return t*t*(3-2*t)}
+function clamp(t){return Math.max(0,Math.min(1,t))}
+function build(){
+  const hero=document.querySelector('#tests #testsMenu .mur-v247-hero');
+  const img=hero?.querySelector('img.mur-v247-face');
+  if(!hero||!img||installed.has(hero)||!img.complete||!img.naturalWidth) return;
+  installed.add(hero);
+
+  const src=document.createElement('canvas'); src.width=src.height=220;
+  const sctx=src.getContext('2d',{willReadFrequently:true}); if(!sctx) return;
+  const ratio=Math.min(190/img.naturalWidth,190/img.naturalHeight);
+  const iw=img.naturalWidth*ratio, ih=img.naturalHeight*ratio;
+  sctx.clearRect(0,0,220,220);
+  sctx.drawImage(img,(220-iw)/2,(220-ih)/2,iw,ih);
+  let data;
+  try{ data=sctx.getImageData(0,0,220,220).data; }catch(e){ return; }
+
+  const raw=[];
+  for(let y=2;y<218;y+=2){
+    for(let x=2;x<218;x+=2){
+      const i=(y*220+x)*4, r=data[i], g=data[i+1], b=data[i+2], a=data[i+3];
+      const max=Math.max(r,g,b), min=Math.min(r,g,b), sat=max-min;
+      const lum=(r+g+b)/3;
+      if(a>90 && max>105 && sat>18 && lum>70){ raw.push({x,y,r,g,b,v:max}); }
+    }
+  }
+  if(raw.length<120) return;
+  const count=Math.min(1600, raw.length);
+  const points=[];
+  const step=raw.length/count;
+  for(let i=0;i<count;i++) points.push({...raw[Math.floor(i*step)]});
+
+  sctx.clearRect(0,0,220,220);
+  sctx.fillStyle='#fff';
+  sctx.font='bold 172px Arial, sans-serif';
+  sctx.textAlign='center'; sctx.textBaseline='middle';
+  sctx.fillText('?',110,116);
+  const q=sctx.getImageData(0,0,220,220).data, targets=[];
+  for(let y=0;y<220;y+=2){
+    for(let x=0;x<220;x+=2){
+      if(q[(y*220+x)*4+3]>180) targets.push({x,y});
+    }
+  }
+  if(!targets.length) return;
+  points.sort((a,b)=>a.y-b.y||a.x-b.x);
+  targets.sort((a,b)=>a.y-b.y||a.x-b.x);
+  points.forEach((p,i)=>{
+    const t=targets[Math.min(targets.length-1, Math.floor(i*targets.length/points.length))];
+    p.tx=t.x; p.ty=t.y; p.phase=(i*2.399963)%6.283;
+  });
+
+  const canvas=document.createElement('canvas');
+  canvas.className='mur273-canvas'; canvas.setAttribute('aria-hidden','true');
+  hero.appendChild(canvas);
+  const ctx=canvas.getContext('2d'); if(!ctx) return;
+
+  let raf=0,last=0,elapsed=0;
+  function resize(){
+    const a=img.getBoundingClientRect(), b=hero.getBoundingClientRect();
+    if(!a.width||!a.height) return false;
+    canvas.style.left=(a.left-b.left-hero.clientLeft)+'px';
+    canvas.style.top=(a.top-b.top-hero.clientTop)+'px';
+    canvas.style.width=a.width+'px';
+    canvas.style.height=a.height+'px';
+    const d=Math.min(window.devicePixelRatio||1,2);
+    const cw=Math.round(a.width*d), ch=Math.round(a.height*d);
+    if(canvas.width!==cw || canvas.height!==ch){ canvas.width=cw; canvas.height=ch; }
+    return true;
+  }
+  function draw(now){
+    if(!canvas.isConnected||!img.isConnected){ cancelAnimationFrame(raf); return; }
+    raf=requestAnimationFrame(draw);
+    const dt=last?Math.min(now-last,80):0; last=now;
+    if(document.hidden || !resize()) return;
+    elapsed=(elapsed+dt)%18000;
+    const t=elapsed/1000;
+    let m=t<4?0:t<8?smooth((t-4)/4):t<11?1:t<15?1-smooth((t-11)/4):0;
+    const dpr=Math.min(window.devicePixelRatio||1,2);
+    ctx.setTransform(1,0,0,1,0,0);
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    const scale=Math.min(canvas.width,canvas.height)/220;
+    const ox=(canvas.width-220*scale)/2, oy=(canvas.height-220*scale)/2;
+    const scatter=Math.sin(Math.PI*m)*8*dpr;
+    for(const p of points){
+      const x=ox+scale*(p.x+(p.tx-p.x)*m)+Math.sin(p.phase+t)*scatter;
+      const y=oy+scale*(p.y+(p.ty-p.y)*m)+Math.cos(p.phase+t*1.07)*scatter;
+      const k=clamp(p.tx/220);
+      const r=Math.round(p.r*(1-m)+(90+70*k)*m);
+      const g=Math.round(p.g*(1-m)+(238-60*k)*m);
+      const b=Math.round(p.b*(1-m)+255*m);
+      const alpha=.58 + .34*(p.v/255);
+      ctx.fillStyle=`rgba(${r},${g},${b},${alpha})`;
+      ctx.beginPath();
+      ctx.arc(x,y,Math.max(.7*dpr, scale*(.82+.22*m)),0,Math.PI*2);
+      ctx.fill();
+    }
+  }
+  raf=requestAnimationFrame(draw);
 }
-#tests.page.active:is(.tests-screen-now,[data-screen="now"])::before,
-#tests.page.active:is(.tests-screen-now,[data-screen="now"])::after,
-#tests.page.active:is(.tests-screen-now,[data-screen="now"]) #testNow::before,
-#tests.page.active:is(.tests-screen-now,[data-screen="now"]) #testNow::after,
-#tests.page.active:is(.tests-screen-now,[data-screen="now"]) #testNow>section.card::before,
-#tests.page.active:is(.tests-screen-now,[data-screen="now"]) #testNow>section.card::after,
-#tests.page.active:is(.tests-screen-now,[data-screen="now"]) #testNow .mur-now-v96-grid::before,
-#tests.page.active:is(.tests-screen-now,[data-screen="now"]) #testNow .mur-now-v96-grid::after{content:none!important;display:none!important;}
-`;document.head.appendChild(s);})();
+function scan(){
+  const img=document.querySelector('#tests #testsMenu .mur-v247-hero img.mur-v247-face');
+  if(img && !img.complete){ img.addEventListener('load', build, {once:true}); }
+  else build();
+}
+function boot(){
+  scan();
+  const root=document.getElementById('testsMenu');
+  if(root) new MutationObserver(scan).observe(root,{childList:true,subtree:true});
+}
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', boot, {once:true}); else boot();
+})();
