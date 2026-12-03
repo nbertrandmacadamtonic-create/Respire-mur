@@ -12935,7 +12935,7 @@ const $=id=>document.getElementById(id), read=k=>{try{return JSON.parse(localSto
 const fmt=v=>v>0?'+'+v:String(v), en=()=>String(localStorage.getItem('mur-ui-language')||localStorage.getItem('murLanguage')||localStorage.getItem('murLang')||document.documentElement.lang||'fr').toLowerCase().startsWith('en');
 const keys=['energy','breath','mind','body'], order=['energy','breath','mind','body'], names={energy:['Énergie','Energy'],breath:['Respiration','Breathing'],mind:['Mental','Mind'],body:['Corps','Body']}, levelsColors=['#368cf1','#21b7a9','#32c66a','#f19d36','#e9545c'];
 function history(){try{return typeof getHistory==='function'?getHistory():[]}catch(_){return []}}
-function chart(score,entries,c,english){const w=220,h=110,l=29,r=211,t=9,b=81;const y=v=>t+(50-v)/100*(b-t);const x=i=>entries.length===1?(l+r)/2:l+(r-l)*i/(entries.length-1);const pts=entries.map((v,i)=>[x(i),y(v.score)]);const date=v=>v.timestamp?new Date(v.timestamp).toLocaleDateString(english?'en-GB':'fr-FR',{day:'2-digit',month:'2-digit'}):'';let s=`<svg class="mur276-chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="${english?'NeuroFlex history':'Historique NeuroFlex'}">`;for(const v of [50,0,-50])s+=`<path d="M${l} ${y(v)}H${r}" stroke="#82b8ce33" stroke-dasharray="3 3"/><text x="24" y="${y(v)+4}" text-anchor="end" font-size="11" fill="#b6d2e0">${fmt(v)}</text>`;if(pts.length>1)s+=`<polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round"/>`;pts.forEach((p,i)=>{s+=`<circle cx="${p[0]}" cy="${p[1]}" r="${i===pts.length-1?4:2.8}" fill="${c}" stroke="#efffff" stroke-width="1"/>`});if(entries.length){s+=`<text x="${x(0)}" y="98" font-size="10" fill="#b6d2e0" text-anchor="${entries.length===1?'middle':'start'}">${esc(date(entries[0]))}</text>`;if(entries.length>1)s+=`<text x="${r}" y="98" font-size="10" fill="#b6d2e0" text-anchor="end">${esc(date(entries.at(-1)))}</text>`}return s+'</svg>'}
+function chart(score,entries,c,english){const w=340,h=100,l=32,r=329,t=9,b=74;const y=v=>t+(50-v)/100*(b-t);const x=i=>entries.length===1?(l+r)/2:l+(r-l)*i/(entries.length-1);const pts=entries.map((v,i)=>[x(i),y(v.score)]);const date=v=>v.timestamp?new Date(v.timestamp).toLocaleDateString(english?'en-GB':'fr-FR',{day:'2-digit',month:'2-digit'}):'';let s=`<svg class="mur276-chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="${english?'NeuroFlex history':'Historique NeuroFlex'}">`;for(const v of [50,0,-50])s+=`<path d="M${l} ${y(v)}H${r}" stroke="#82b8ce33" stroke-dasharray="3 3"/><text x="24" y="${y(v)+4}" text-anchor="end" font-size="11" fill="#b6d2e0">${fmt(v)}</text>`;if(pts.length>1)s+=`<polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round"/>`;pts.forEach((p,i)=>{s+=`<circle cx="${p[0]}" cy="${p[1]}" r="${i===pts.length-1?4:2.8}" fill="${c}" stroke="#efffff" stroke-width="1"/>`});if(entries.length){s+=`<text x="${x(0)}" y="93" font-size="10" fill="#b6d2e0" text-anchor="${entries.length===1?'middle':'start'}">${esc(date(entries[0]))}</text>`;if(entries.length>1)s+=`<text x="${r}" y="93" font-size="10" fill="#b6d2e0" text-anchor="end">${esc(date(entries.at(-1)))}</text>`}return s+'</svg>'}
 function radar(levels,imgs,c,english){const n=order.map(k=>levels?.[k]);const valid=n.every(v=>Number.isInteger(v)&&v>=0&&v<=4);let s='<div class="mur276-radar"><svg viewBox="0 0 180 180" role="img" aria-label="'+(valid?esc(order.map((k,i)=>names[k][+english]+': '+(n[i]+1)+'/5').join(', ')):(english?'No individual answers':'Réponses individuelles indisponibles'))+'">';const center=90,R=49;const point=(i,r)=>[center+Math.sin(i*Math.PI/2)*r,center-Math.cos(i*Math.PI/2)*r];for(let j=1;j<=5;j++)s+=`<polygon points="${order.map((_,i)=>point(i,R*j/5).join(',')).join(' ')}" fill="none" stroke="#77b8cd55" stroke-width=".8"/>`;for(let i=0;i<4;i++){const p=point(i,R);s+=`<path d="M90 90L${p.join(' ')}" stroke="#77b8cd55"/>`}if(valid){const ps=n.map((v,i)=>point(i,R*(v+1)/5));s+=`<polygon points="${ps.map(p=>p.join(',')).join(' ')}" fill="${c}" fill-opacity=".19" stroke="${c}" stroke-width="1.7"/>`;ps.forEach((p,i)=>{s+=`<circle cx="${p[0]}" cy="${p[1]}" r="3.8" stroke="#f1ffff" stroke-width="1.2" fill="${levelsColors[n[i]]}"/>`})}s+='</svg>';order.forEach((k,i)=>{s+=`<span class="mur276-axis"><img src="${esc(imgs[i]||'images/ici-maintenant/'+k+'.png')}" alt=""/><span>${names[k][+english]}</span></span>`});return s+'</div>'}
 let signature='';function sync(){const view=$('testResultView'),list=view?.querySelector('.result-progress-list');if(!view||!list)return;let root=view.querySelector('.mur276-dashboard');if(!root){root=document.createElement('div');root.className='mur276-dashboard';list.insertAdjacentElement('afterend',root);root.addEventListener('click',e=>{const btn=e.target.closest('[data-m276]');if(!btn)return;const step=btn.dataset.m276;if(step==='kis'&&window.MUR_PROFILE_CARD_V97?.open?.())return;if(typeof window.toggleResultStep==='function')window.toggleResultStep(step);});}
 if(!view.classList.contains('synthesis-discovered')){view.classList.remove('mur276-ready');return}const k=(typeof kisResult!=='undefined'&&kisResult)||read('murKis'),now=(typeof nowResult!=='undefined'&&nowResult)||read('murNow'),neuro=(typeof neuroResult!=='undefined'&&neuroResult)||read('murLastNeuro');if(!k||!now||!neuro||!Number.isFinite(neuro.score)){view.classList.remove('mur276-ready');return}
@@ -12944,3 +12944,94 @@ const title=english?'NeuroFlex summary':'Synthèse NeuroFlex';const delta=entrie
 function boot(){sync();setInterval(()=>{if($('tests')?.classList.contains('active'))sync()},350);document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
+
+/* V277 — synthèse compacte, uniquement le tableau de bord fermé. */
+;(()=>{const s=document.createElement("style");s.id="mur-v277-compact";s.textContent="\n@media (max-width:600px) {\n#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .result-progress-card{padding:4px 6px!important;margin:0!important;gap:4px!important;min-height:0!important;}\n#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .result-progress-head{margin:0!important;padding:0!important;}\n#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .result-title h2{font-size:clamp(20px,5.6vw,27px)!important;margin:2px 0!important;line-height:1.12!important;}\n#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .result-title .title-sub{font-size:11px!important;margin:2px 0!important;}\n#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur276-dashboard{margin:6px 0!important;gap:7px!important;}\n#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur276-card{padding:8px 7px!important;gap:5px!important;border-radius:16px!important;}\n#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur276-synth{padding:9px!important;}\n#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur276-heading{font-size:clamp(12px,3.8vw,16px)!important;}\n#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur276-score{width:min(100%,clamp(58px,11dvh,88px))!important;}\n#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur276-score strong{font-size:clamp(24px,7vw,34px)!important;}\n#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur276-chart{max-height:clamp(68px,13dvh,100px)!important;}\n#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur276-lower{min-height:0!important;}\n#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur276-avatar{height:clamp(60px,12dvh,100px)!important;}\n#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur276-radar{max-width:clamp(105px,19dvh,155px)!important;margin:0 auto!important;}\n#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur276-axis img{width:20px!important;height:20px!important;}\n#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur276-axis{font-size:8px!important;}\n#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur276-profile{font-size:clamp(12px,3.6vw,15px)!important;}\n#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur276-link{padding:6px 3px!important;font-size:10px!important;}\n#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur276-caption{font-size:10px!important;}\n#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) #resultFinalActions{margin:4px 0!important;gap:5px!important;}\n#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) #resultFinalActions button{padding:7px 5px!important;min-height:36px!important;font-size:11px!important;}\n}\n";document.head.appendChild(s);})();
+
+/* V278 — score central stylisé et courbe dessous */
+;(()=>{const s=document.createElement("style");s.id="mur-v278-central";s.textContent=`
+#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur276-scoregraph{display:flex!important;flex-direction:column!important;align-items:center!important;gap:2px!important;width:100%!important;}
+#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur276-score{position:relative;isolation:isolate;width:100%!important;aspect-ratio:auto!important;height:clamp(64px,12dvh,108px)!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;display:flex!important;align-items:center;justify-content:center;flex-direction:column;}
+#testResultView .mur276-score::before{content:'';position:absolute;z-index:-1;pointer-events:none;width:min(78%,240px);height:100%;left:50%;top:0;transform:translateX(-50%);border-radius:50% 50% 0 0;background:radial-gradient(ellipse at 50% 62%,color-mix(in srgb,var(--m276) 19%,transparent),transparent 68%);border-top:1px solid color-mix(in srgb,var(--m276) 60%,transparent);mask-image:linear-gradient(#000 0%,#000 30%,transparent 100%);}
+#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur276-score strong{font-family:system-ui,sans-serif;font-style:italic;font-weight:900!important;font-size:clamp(42px,8.5dvh,76px)!important;letter-spacing:-.065em;line-height:1!important;color:var(--m276);background:linear-gradient(175deg,#eafff8 0%,color-mix(in srgb,var(--m276) 82%,white) 29%,var(--m276) 65%,color-mix(in srgb,var(--m276) 64%,#001f34) 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 7px color-mix(in srgb,var(--m276) 48%,transparent));}
+#testResultView .mur276-score small{font-size:10px!important;line-height:1.1;}
+#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur276-chart{width:100%!important;max-height:none!important;height:clamp(65px,12dvh,110px)!important;overflow:visible!important;}
+#testResultView .mur276-chart polyline{filter:drop-shadow(0 0 2px var(--m276));}
+#testResultView .mur276-chart circle:last-of-type{filter:drop-shadow(0 0 3px var(--m276));}
+#testResultView .mur276-card[data-m276="now"]{order:1}#testResultView .mur276-card[data-m276="kis"]{order:2}
+@media(max-height:740px){#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur276-score{height:60px!important}#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur276-score strong{font-size:45px!important}#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur276-chart{height:68px!important}#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur276-radar{max-width:112px!important}#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur276-avatar{height:72px!important}}
+`;document.head.appendChild(s);})();
+
+
+/* V279 — score NeuroFlex dans une sphère */
+;(()=>{const id='mur-v279-score-sphere'; if(document.getElementById(id)) return; const s=document.createElement('style'); s.id=id; s.textContent=`
+#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur276-scoregraph{
+  gap:8px!important;
+}
+#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur276-score{
+  --sphere: color-mix(in srgb,var(--m276) 88%, #8ffff5 12%);
+  position:relative!important;
+  isolation:isolate!important;
+  width:clamp(116px,24vw,170px)!important;
+  height:clamp(116px,24vw,170px)!important;
+  max-width:min(46vw,170px)!important;
+  border-radius:50%!important;
+  overflow:hidden!important;
+  border:1px solid color-mix(in srgb,var(--m276) 54%, transparent)!important;
+  background:
+    radial-gradient(circle at 34% 28%, rgba(255,255,255,.26) 0 5%, transparent 20%),
+    radial-gradient(circle at 50% 38%, color-mix(in srgb,var(--m276) 24%, transparent) 0 15%, transparent 56%),
+    radial-gradient(circle at 52% 76%, rgba(0,0,0,.26) 0 16%, transparent 58%),
+    radial-gradient(circle at 50% 52%, rgba(10,43,62,.68) 0 47%, rgba(7,24,40,.88) 70%, rgba(5,18,31,.98) 100%)!important;
+  box-shadow:
+    0 0 0 1px rgba(255,255,255,.03) inset,
+    0 0 30px color-mix(in srgb,var(--m276) 20%, transparent),
+    inset 0 -14px 22px rgba(0,0,0,.32),
+    inset 0 10px 18px rgba(255,255,255,.05)!important;
+  display:grid!important;
+  place-items:center!important;
+  justify-self:center!important;
+}
+#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur276-score::before{
+  content:'';
+  position:absolute; inset:5%; border-radius:50%; pointer-events:none; z-index:0;
+  background-image: radial-gradient(circle, color-mix(in srgb,var(--m276) 92%, white 8%) 0 1.2px, transparent 1.6px);
+  background-size: 12px 12px;
+  opacity:.92;
+  mask-image: radial-gradient(circle at 50% 50%, transparent 0 42%, #000 60%, transparent 78%);
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 0 42%, #000 60%, transparent 78%);
+  filter: drop-shadow(0 0 3px color-mix(in srgb,var(--m276) 65%, transparent));
+}
+#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur276-score::after{
+  content:'';
+  position:absolute; inset:13% 9% auto 9%; height:32%; border-radius:50%; pointer-events:none; z-index:0;
+  background: radial-gradient(ellipse at center, rgba(255,255,255,.20) 0, rgba(255,255,255,.06) 38%, transparent 72%);
+  filter: blur(2px);
+}
+#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur276-score strong{
+  position:relative!important; z-index:1!important;
+  font-size:clamp(38px,8.5vw,62px)!important;
+  font-weight:900!important;
+  font-style:italic!important;
+  letter-spacing:-.08em!important;
+  line-height:1!important;
+  transform:translateY(1px)!important;
+  background:linear-gradient(180deg,#f6fffb 0%, #ddfff2 14%, color-mix(in srgb,var(--m276) 92%, white 8%) 52%, color-mix(in srgb,var(--m276) 70%, #0b2537 30%) 100%)!important;
+  -webkit-background-clip:text!important; background-clip:text!important; -webkit-text-fill-color:transparent!important;
+  text-shadow:none!important;
+  filter: drop-shadow(0 0 6px color-mix(in srgb,var(--m276) 55%, transparent));
+}
+#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur276-score small{
+  position:absolute!important; bottom:16px!important; left:50%!important; transform:translateX(-50%)!important;
+  z-index:1!important; font-size:10px!important; color:#d6f0f5!important; letter-spacing:.04em!important;
+  opacity:.82!important;
+}
+#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur276-chart{
+  width:100%!important; height:clamp(66px,12dvh,108px)!important; margin-top:2px!important;
+}
+@media(max-height:740px){
+  #testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur276-score{width:108px!important;height:108px!important;}
+  #testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur276-score strong{font-size:40px!important;}
+  #testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur276-score small{bottom:13px!important;font-size:9px!important;}
+}
+`; document.head.appendChild(s);})();
