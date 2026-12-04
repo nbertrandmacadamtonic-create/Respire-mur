@@ -13052,3 +13052,53 @@ main.app:has(#tests.page.active #testResultView.active), main.app:has(#tests.pag
 #testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) #resultFinalActions{display:none!important;}
 @media(max-height:700px){#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur284-main{height:clamp(106px,21dvh,147px)!important;}#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur284-number{font-size:52px!important;}#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur284-sign{font-size:24px!important;}#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur276-lower{height:128px!important;}#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur284-past{width:33px!important;height:33px!important;}#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur284-actions button{min-height:40px!important;}}
 `;document.head.appendChild(st);})();
+
+
+/* V285 — carte ki.S simplifiée : titre + logo, sans texte dessous */
+;(()=>{'use strict';
+const ID='mur-v285-kis';
+if(!document.getElementById(ID)){
+  const st=document.createElement('style'); st.id=ID; st.textContent=`
+#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur276-card[data-m276="kis"]{
+  position:relative!important; overflow:hidden!important; justify-content:flex-start!important; align-items:center!important; padding:10px 8px 8px!important; gap:8px!important;
+}
+#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur285-kis-title{
+  width:100%!important; margin:0!important; text-align:center!important; font-size:clamp(14px,4.4vw,21px)!important; line-height:1.05!important; color:#f2fbff!important; font-weight:850!important; letter-spacing:-.02em!important;
+}
+#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur276-card[data-m276="kis"] .mur276-profile{display:none!important;}
+#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur276-card[data-m276="kis"] .mur276-avatar{
+  flex:1 1 auto!important; width:min(86%,180px)!important; height:auto!important; max-height:calc(100% - 30px)!important; min-height:78px!important; object-fit:contain!important; object-position:center center!important; margin:0 auto 2px!important; display:block!important; background:transparent!important; border-radius:18px!important;
+  filter: drop-shadow(0 10px 18px rgba(0,0,0,.22)) drop-shadow(0 0 14px rgba(108,219,185,.12));
+}
+#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur285-kis-badge{
+  position:relative; width:min(84%,168px); aspect-ratio:1/1; margin:0 auto 2px; display:grid; place-items:center; border-radius:22px;
+  background: radial-gradient(circle at 50% 28%, rgba(255,255,255,.16) 0 10%, transparent 32%), radial-gradient(circle at 50% 50%, rgba(77,165,255,.10) 0, rgba(85,233,153,.07) 50%, transparent 74%);
+}
+#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur285-kis-badge::before{
+  content:''; position:absolute; inset:8%; border-radius:20px; border:1px solid rgba(136,214,201,.22); box-shadow: inset 0 0 18px rgba(255,255,255,.03), 0 0 16px rgba(85,233,153,.08); background:linear-gradient(180deg, rgba(10,28,40,.24), rgba(10,21,31,.06));
+}
+#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur285-kis-badge img{
+  position:relative; z-index:1; width:74%!important; height:74%!important; object-fit:contain!important; object-position:center center!important; border-radius:0!important; filter: drop-shadow(0 0 8px rgba(255,255,255,.05)) drop-shadow(0 0 12px rgba(85,233,153,.10));
+}
+@media(max-height:740px){
+  #testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur285-kis-title{font-size:13px!important;}
+  #testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur285-kis-badge{width:min(82%,134px)!important;}
+}
+`; document.head.appendChild(st);
+}
+function mount(){
+  const card=document.querySelector('#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur276-card[data-m276="kis"]');
+  if(!card) return;
+  if(!card.querySelector('.mur285-kis-title')){
+    const h=document.createElement('h3'); h.className='mur285-kis-title'; h.textContent='Profil ki.S';
+    card.prepend(h);
+  }
+  const img=card.querySelector('img.mur276-avatar');
+  if(img && !img.closest('.mur285-kis-badge')){
+    const wrap=document.createElement('div'); wrap.className='mur285-kis-badge';
+    img.parentNode.insertBefore(wrap, img); wrap.appendChild(img);
+  }
+}
+function boot(){ mount(); const root=document.getElementById('testResultView'); if(root){ new MutationObserver(()=>mount()).observe(root,{childList:true,subtree:true,attributes:true,attributeFilter:['class']}); } }
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot,{once:true}); else boot();
+})();
