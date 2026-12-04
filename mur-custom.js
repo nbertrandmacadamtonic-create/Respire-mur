@@ -13144,3 +13144,114 @@ function mount(){
 function boot(){ mount(); setInterval(mount,500); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) mount(); }); }
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot,{once:true}); else boot();
 })();
+
+
+/* V283 — stabilisation synthèse : score lisible, mini-sphères, actions colorées */
+;(()=>{'use strict';
+const STYLE_ID='mur-v283-style';
+if(!document.getElementById(STYLE_ID)){
+  const st=document.createElement('style'); st.id=STYLE_ID; st.textContent=`
+#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur282-history-wrap{margin:1px 0 0!important;}
+#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur282-history-label{padding:5px 14px!important;font-size:11px!important;background:#0f2535d8!important;}
+#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur282-history{gap:10px!important;margin:2px 0 3px!important;flex-wrap:nowrap!important;}
+#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur282-dot{
+  width:34px!important;height:34px!important;border:0!important;background:transparent!important;box-shadow:none!important;overflow:visible!important;display:grid!important;place-items:center!important;
+}
+#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur282-dot::before{display:none!important;content:none!important;}
+#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur283-mini-svg{display:block!important;width:100%!important;height:100%!important;filter:drop-shadow(0 0 7px color-mix(in srgb,var(--dotc) 24%,transparent));}
+#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur283-mini-score{font:800 9px/1 system-ui,sans-serif; fill:#effffd; letter-spacing:-.03em;}
+#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur282-dot.is-current{transform:translateY(0) scale(1.08)!important;}
+#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur276-score{
+  width:clamp(176px,38vw,236px)!important;height:clamp(176px,38vw,236px)!important;
+}
+#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur276-score::after{
+  content:''!important;display:block!important;position:absolute!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;width:54%!important;height:54%!important;border-radius:50%!important;z-index:1!important;
+  background:radial-gradient(circle at 50% 35%, rgba(14,37,53,.82) 0%, rgba(8,23,35,.93) 62%, rgba(5,15,24,.98) 100%)!important;
+  box-shadow:0 0 0 1px rgba(255,255,255,.04), inset 0 0 18px rgba(255,255,255,.03), inset 0 0 28px rgba(0,0,0,.42)!important;
+}
+#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur282-orbit{width:124%!important;height:58%!important;top:58%!important;opacity:.68!important;}
+#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur276-score strong{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:1px!important;z-index:2!important;text-shadow:none!important;filter:drop-shadow(0 0 8px color-mix(in srgb,var(--m276) 30%,transparent))!important;}
+#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur276-score strong .mur283-main{font-size:1em;line-height:.88;display:block;}
+#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur276-score strong .mur283-minus{display:block;font-size:.48em;line-height:.8;letter-spacing:.02em;margin-bottom:-4px;transform:translateY(2px);}
+#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur282-zone{display:none!important;}
+#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur276-card[data-m276="kis"] .mur276-heading{ text-align:center!important; align-self:center!important; width:100%!important;}
+#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur276-card[data-m276="kis"] .mur276-profile{text-align:center!important;}
+#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) #resultFinalActions.ready{
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;margin:6px auto 0!important;width:100%!important;max-width:420px!important;
+}
+#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) #resultFinalActions.ready button{
+  min-height:52px!important;border-radius:16px!important;padding:9px 10px!important;font-size:13px!important;line-height:1.12!important;white-space:normal!important;text-align:center!important;
+  border:1px solid var(--mur283-zone,#55e999)!important;background:linear-gradient(180deg,color-mix(in srgb,var(--mur283-zone,#55e999) 15%,#113043), color-mix(in srgb,var(--mur283-zone,#55e999) 8%,#0a1f2f))!important;
+  box-shadow:0 0 15px color-mix(in srgb,var(--mur283-zone,#55e999) 12%,transparent), inset 0 0 18px rgba(255,255,255,.03)!important;color:#eefcff!important;
+}
+#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) #resultFinalActions.ready button .mur283-sub{display:block;font-size:10px;opacity:.82;font-weight:600;margin-top:2px;}
+@media (max-height:760px){
+  #testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur282-history{gap:8px!important;}
+  #testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur282-dot{width:30px!important;height:30px!important;}
+  #testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur276-score{width:154px!important;height:154px!important;}
+  #testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) #resultFinalActions.ready button{min-height:46px!important;font-size:12px!important;}
+}
+`; document.head.appendChild(st);
+}
+function fmt(v){ return v>0?`+${v}`:String(v); }
+function zoneFromScore(score){ if(score<=-20) return {name:'BLEUE', color:'#4da5ff'}; if(score<15) return {name:'VERTE', color:'#55e999'}; if(score<35) return {name:'ORANGE', color:'#f2b24b'}; return {name:'ROUGE', color:'#ff6767'}; }
+function particleSphere(color, label, n=140, box=100){
+  let s=`<svg class="mur283-mini-svg" viewBox="0 0 ${box} ${box}" aria-hidden="true" focusable="false">`;
+  const pts=[];
+  for(let i=0;i<n;i++){
+    const y=1-2*(i+.5)/n, r=Math.sqrt(1-y*y), t=i*2.39996323, x=r*Math.cos(t), z=r*Math.sin(t), d=(z+1)/2;
+    pts.push({x:box/2+x*(box*0.40), y:box/2+y*(box*0.40), d});
+  }
+  pts.sort((a,b)=>a.d-b.d);
+  for(const p of pts){
+    const rad=(0.55+p.d*0.85).toFixed(2), op=(0.16+p.d*0.76).toFixed(2);
+    s += `<circle cx="${p.x.toFixed(2)}" cy="${p.y.toFixed(2)}" r="${rad}" fill="${color}" opacity="${op}"/>`;
+  }
+  s += `<text x="50%" y="56%" text-anchor="middle" class="mur283-mini-score">${label}</text></svg>`;
+  return s;
+}
+function update(){
+  const view=document.getElementById('testResultView');
+  const root=view?.querySelector('.mur276-dashboard');
+  if(!view||!root||!view.classList.contains('mur276-ready')||view.querySelector('.result-step.open')) return;
+  const synth=root.querySelector('.mur276-card[data-m276="synth"]');
+  if(!synth) return;
+  const scoreStrong=synth.querySelector('.mur276-score strong');
+  if(!scoreStrong) return;
+  const raw=(scoreStrong.textContent||'').replace(/\s+/g,' ').trim();
+  const score=Number(raw.replace(/[^\d+-]/g,''));
+  if(!Number.isFinite(score)) return;
+  const zone=zoneFromScore(score);
+  const mainColor=getComputedStyle(synth).getPropertyValue('--m276').trim()||zone.color;
+  synth.style.setProperty('--m276', mainColor);
+  const scoreSig=String(scoreStrong.dataset.mur283Styled||'');
+  if(scoreSig!==String(score)){
+    if(score<0) scoreStrong.innerHTML=`<span class="mur283-minus">−</span><span class="mur283-main">${Math.abs(score)}</span>`;
+    else scoreStrong.innerHTML=`<span class="mur283-main">${fmt(score)}</span>`;
+    scoreStrong.dataset.mur283Styled=String(score);
+  }
+  const hist=synth.querySelector('.mur282-history');
+  if(hist){
+    [...hist.children].forEach((dot,i)=>{
+      const title=dot.getAttribute('title')||'';
+      const val=Number(title.replace(/[^\d+-]/g,''));
+      if(Number.isFinite(val)){
+        const z=zoneFromScore(val);
+        dot.style.setProperty('--dotc', z.color);
+        dot.innerHTML=particleSphere(z.color, fmt(val), dot.classList.contains('is-current')?170:130, 100);
+      }
+    });
+  }
+  const actions=document.getElementById('resultFinalActions');
+  if(actions){
+    actions.style.setProperty('--mur283-zone', mainColor);
+    const buttons=[...actions.querySelectorAll('button')];
+    const zoneLower=zone.name.toLowerCase();
+    if(buttons[0]) buttons[0].innerHTML=`Respiration ${zoneLower} active<span class="mur283-sub">Ouvrir la respiration</span>`;
+    if(buttons[1]) buttons[1].innerHTML=`Exercice ${zoneLower} actif<span class="mur283-sub">Ouvrir les exercices</span>`;
+    if(actions.parentElement!==synth) synth.appendChild(actions);
+  }
+}
+function boot(){ update(); setInterval(update,700); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) update(); }); }
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot,{once:true}); else boot();
+})();
