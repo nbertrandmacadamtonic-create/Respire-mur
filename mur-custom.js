@@ -1373,10 +1373,10 @@ if (closeTimer)
 window.clearTimeout(closeTimer);
 closeTimer = 0;
 }
-// V320 : ouverture et retour 30 % plus rapides, trois secondes de lecture
+// V320 : ouverture et retour 30 % plus rapides, cinq secondes de lecture
 // à partir de la fin réelle du déploiement des cinq sphères.
 const V320_OPEN_MS = 4000 / 1.30;
-const V320_HOLD_MS = 3000;
+const V320_HOLD_MS = 5000;
 function scheduleClose(ready = false) {
 if (!open) return;
 if (ready === true) stopCloseTimer();
@@ -2162,7 +2162,7 @@ cancelAnimationFrame(raf); layer.remove(); document.body.classList.remove('mur-f
 window.addEventListener('resize', () => { if (open || progress)
 layout(); }, { passive: true });
 // V304 : aucun déploiement automatique. Le menu attend un clic ou une activation clavier.
-window.MUR_HOME_FIVE_V87 = { sourceParticles: N, particlesPerSphere: PER, centralSphereParticles: CENTER_PER, smallSpheres: 5, openMs: OPEN_MS, closeMs: CLOSE_MS, layout: 'v320-central-flux-dissolution', holdMs: 3000 };
+window.MUR_HOME_FIVE_V87 = { sourceParticles: N, particlesPerSphere: PER, centralSphereParticles: CENTER_PER, smallSpheres: 5, openMs: OPEN_MS, closeMs: CLOSE_MS, layout: 'v320-central-flux-dissolution', holdMs: 5000 };
 }
 if (document.readyState === 'loading')
 document.addEventListener('DOMContentLoaded', init, { once: true });
