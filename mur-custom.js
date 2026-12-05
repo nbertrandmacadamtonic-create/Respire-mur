@@ -13400,3 +13400,50 @@ body #exercises:has(#mur287-menu) #exerciseList .zone-title{
 #testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur276-card[data-m276="kis"] .mur286-emblem{width:min(100%,clamp(92px,17dvh,143px))!important;max-width:100%!important;height:auto!important;max-height:100%!important;aspect-ratio:1!important;min-height:0!important;margin:0 auto!important;align-self:center!important;justify-self:center!important;}
 @media(max-height:700px){#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur276-card[data-m276="now"] .mur276-radar,#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur276-card[data-m276="kis"] .mur286-emblem{width:min(100%,94px)!important;}}
 `;document.head.append(st);})();
+
+/* V303 — Session découverte synchronisée et flèches de retour. */
+;(()=>{
+ 'use strict';
+ const $=id=>document.getElementById(id);
+ const notices=['mur-v11-access-notice','mur-v12-breath-notice'];
+ const css=document.createElement('style');css.id='mur-v303-navigation';css.textContent=`
+ #mur-v11-access-notice[hidden],#mur-v12-breath-notice[hidden],
+ html[data-mur303-auth="member"] #mur-v11-access-notice,html[data-mur303-auth="member"] #mur-v12-breath-notice{display:none!important;visibility:hidden!important;}
+ button[data-mur303-back]{font-size:0!important;line-height:1!important;min-width:36px!important;min-height:36px!important;}
+ button[data-mur303-back] > *{display:none!important;}
+ button[data-mur303-back]::before{content:'←'!important;display:inline-block!important;font:500 24px/1 system-ui,sans-serif!important;color:currentColor!important;position:static!important;transform:none!important;background:none!important;}
+ button[data-mur303-back]::after{content:none!important;}
+ #exercises.mur287-visible:has(#mur287-menu .mur287-rows) > section.card .status > button[onclick="closeExercise()"]{visibility:hidden!important;pointer-events:none!important;}
+ `;document.head.append(css);
+ let previous=null,current=null,returning=false,queued=false;
+ function auth(){
+  const cloud=window.MURCloud;if(typeof cloud?.getUser!=='function')return;
+  let member;try{member=!!cloud.getUser();}catch(_){return;}
+  const state=member?'member':'visitor';if(document.documentElement.dataset.mur303Auth!==state)document.documentElement.dataset.mur303Auth=state;
+  for(const id of notices){const n=$(id);if(n&&n.hidden!==member)n.hidden=member;}
+  if(member){const d=$('mur-v11-access-dialog');if(d)d.remove();}
+ }
+ const explicit='.mur-info-close-x,.mur-why-v176-close,.mur-v230-close-x,.mur-v259-close,.mur-b152-close,.result-close-btn,.exercise-card-modal-close,.exercise-image-close,.neuro-detail-close,.mur287-back,.mur291-back,[data-v97-back],#exercises > section.card .status > button[onclick="closeExercise()"]';
+ function arrow(b){
+  if(!b||b.id==='stopBreathBtn')return;
+  if(!b.hasAttribute('data-mur303-back'))b.setAttribute('data-mur303-back','');
+  const en=(document.documentElement.lang||'').toLowerCase().startsWith('en');const label=en?'Back':'Retour';
+  if(b.getAttribute('aria-label')!==label)b.setAttribute('aria-label',label);
+  if(b.title!==label)b.title=label;
+ }
+ function sync(){queued=false;auth();const active=document.querySelector('main.app .page.active, .page.active')?.id;if(active&&active!==current){if(!returning)previous=current;current=active;returning=false;}
+  document.querySelectorAll(explicit).forEach(arrow);
+  document.querySelectorAll('button[aria-label],button[title]').forEach(b=>{const label=(b.getAttribute('aria-label')||b.title||'').trim();const t=(b.textContent||'').trim();if(/^(fermer|close)(\s|$)/i.test(label)&&/^[xX×✕✖✗]$/.test(t))arrow(b);});
+ }
+ function schedule(){if(!queued){queued=true;requestAnimationFrame(sync);}}
+ function boot(){sync();
+  document.addEventListener('click',e=>{const b=e.target.closest?.('#exercises > section.card .status > button[onclick="closeExercise()"]');if(!b)return;const page=$('exercises');if(!page?.classList.contains('active')||page.classList.contains('exercise-detail-open')||page.classList.contains('exercise-immersive'))return;
+   const family=$('mur287-menu')?.querySelector('.mur287-back');e.preventDefault();e.stopImmediatePropagation();if(family){family.click();return;}
+   const dest=previous&&previous!=='exercises'&&$(previous)?.classList.contains('page')?previous:'home';returning=true;if(typeof window.showPage==='function')window.showPage(dest);else if(typeof window.switchPageDirect==='function')window.switchPageDirect(dest);schedule();
+  },true);
+  new MutationObserver(records=>{if(records.some(r=>r.type==='childList'&&[...r.addedNodes].some(n=>n.nodeType===1)||r.type==='attributes'&&r.target.classList?.contains('page')))schedule();}).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
+  new MutationObserver(schedule).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+  document.addEventListener('visibilitychange',schedule);window.addEventListener('pageshow',schedule);setInterval(()=>{if(!document.hidden)sync();},700);
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+})();
