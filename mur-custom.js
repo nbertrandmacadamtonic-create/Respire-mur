@@ -2147,23 +2147,7 @@ window.addEventListener('pagehide', () => { if (raf)
 cancelAnimationFrame(raf); layer.remove(); document.body.classList.remove('mur-five-open'); });
 window.addEventListener('resize', () => { if (open || progress)
 layout(); }, { passive: true });
-// Déploiement automatique une fois par chargement, après trois secondes visibles.
-let introDone=false, introSince=0, introTimer=0;
-function introCheck(){
- if(introDone){clearInterval(introTimer);return;}
- if(open || circle.classList.contains('mur-menu-open')){introDone=true;clearInterval(introTimer);return;}
- const cv=circle.querySelector('.mur-v240-sphere-canvas');
- const r=cv?.getBoundingClientRect();
- const top=r&&document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
- const visible=!document.hidden&&home.classList.contains('active')&&r&&r.width>40&&r.height>40&&top&&circle.contains(top);
- if(!visible){introSince=0;return;}
- if(!introSince)introSince=performance.now();
- if(performance.now()-introSince>=3000&&typeof window.homeCircleOpen==='function'){
-   introDone=true;clearInterval(introTimer);window.homeCircleOpen();
- }
-}
-introTimer=setInterval(introCheck,150);
-window.addEventListener('pagehide',()=>clearInterval(introTimer),{once:true});
+// V304 : aucun déploiement automatique. Le menu attend un clic ou une activation clavier.
 window.MUR_HOME_FIVE_V87 = { sourceParticles: N, particlesPerSphere: PER, centralSphereParticles: CENTER_PER, smallSpheres: 5, openMs: OPEN_MS, closeMs: CLOSE_MS, layout: 'v300-central-flux-dissolution' };
 }
 if (document.readyState === 'loading')
