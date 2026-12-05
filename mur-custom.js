@@ -13261,3 +13261,27 @@ body #exercises:has(#mur287-menu) #exerciseList .zone-title{
 #testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur291-sign-orb .mur284-sign{position:absolute!important;inset:0!important;display:grid!important;place-items:center!important;margin:0!important;padding:0!important;transform:none!important;text-align:center!important;line-height:1!important;font-size:clamp(24px,6vw,35px)!important;}
 #testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur294-history-label{font-size:11px!important;line-height:1.2!important;text-align:center!important;color:#c5dbe7!important;margin:0 0 3px!important;letter-spacing:.015em;}
 `;document.head.appendChild(st);})();
+
+/* V295 — neutraliser les conteneurs natifs réaffichés par le moteur historique. */
+;(()=>{
+ const id='mur-v295-hide-legacy-zones';
+ if(document.getElementById(id))return;
+ const st=document.createElement('style');st.id=id;st.textContent=`
+ #exercises #exerciseList[data-mur295-legacy],
+ #exercises .zone-section[data-mur295-legacy],
+ #exercises [id^="zone_"][data-mur295-legacy]{display:none!important;visibility:hidden!important;min-height:0!important;height:0!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;overflow:hidden!important;}
+ `;document.head.appendChild(st);
+ function boot(){
+  const page=document.getElementById('exercises');if(!page)return;
+  function hide(){
+   if(!page.querySelector('#mur287-menu'))return;
+   for(const node of page.querySelectorAll('#exerciseList, .zone-section, #zone_rouge, #zone_orange, #zone_vert, #zone_bleu')){
+    if(node.closest('#mur287-menu,#exerciseDetail,#exerciseCardsLibrary'))continue;
+    if(!node.hasAttribute('data-mur295-legacy'))node.setAttribute('data-mur295-legacy','');
+    if(node.style.getPropertyValue('display')!=='none'||node.style.getPropertyPriority('display')!=='important')node.style.setProperty('display','none','important');
+   }
+  }
+  hide();new MutationObserver(hide).observe(page,{subtree:true,childList:true,attributes:true,attributeFilter:['style','class']});
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+})();
