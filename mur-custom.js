@@ -13838,3 +13838,229 @@ body #exercises:has(#mur287-menu) #exerciseList .zone-title{
  function boot(){new MutationObserver(wake).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});wake();}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
+/* V317 — Mon évolution : tableau de bord à partir de l'historique réel.
+   Ne modifie ni les enregistrements, ni le moteur NeuroFlex, ni Supabase. */
+;(()=>{
+ 'use strict';
+ const id='mur-v317-evolution';
+ const rootId=id+'-panel';
+ const zones=[
+   {key:'bleu',fr:'Bleue',en:'Blue',color:'#60a5fa',lo:-50,hi:-22},
+   {key:'vert',fr:'Verte',en:'Green',color:'#4ade80',lo:-22,hi:10},
+   {key:'orange',fr:'Orange',en:'Orange',color:'#fbbf24',lo:10,hi:28},
+   {key:'rouge',fr:'Rouge',en:'Red',color:'#fb7185',lo:28,hi:50}
+ ];
+ const zone=s=>zones[s<=-22?0:s<10?1:s<28?2:3];
+ const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const $=x=>document.getElementById(x);
+ const read=k=>{try{return localStorage.getItem(k)}catch(_){return null}};
+ const lang=()=>/^en/i.test(read('mur-ui-language')||read('murLanguage')||read('murLang')||document.documentElement.lang||'fr')?'en':'fr';
+ const locale=()=>lang()==='en'?'en-GB':'fr-FR';
+ const t=(fr,en)=>lang()==='en'?en:fr;
+ const fmt=n=>(n>0?'+':'')+Number(n).toLocaleString(locale(),{maximumFractionDigits:1});
+ const date=(ts,withTime=false)=>new Date(ts).toLocaleString(locale(),withTime?{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}:{day:'2-digit',month:'short'});
+ let period=read('mur317Period')||'week';
+ if(!['day','week','month','year'].includes(period))period='week';
+ let all=false,limit=8,selected=null,lastSignature='',queued=false;
+ const bounds=(p,now=new Date())=>{
+   const a=new Date(now);a.setHours(0,0,0,0);
+   if(p==='week')a.setDate(a.getDate()-(a.getDay()+6)%7);
+   if(p==='month')a.setDate(1);
+   if(p==='year')a.setMonth(0,1);
+   return [+a,+now];
+ };
+ function timestamp(x){
+   if(!x||typeof x!=='object')return NaN;
+   for(const v of [x.timestamp,x.id]){
+     if(v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))&&Number(v)>100000000000){const n=Number(v);if(Number.isFinite(+new Date(n)))return n;}
+     if(typeof v==='string'&&/^\d{4}-\d{2}-\d{2}T/.test(v)&&Number.isFinite(Date.parse(v)))return Date.parse(v);
+   }
+   if(typeof x.isoDate==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x.isoDate)){
+     const n=Date.parse(x.isoDate+'T'+(/^\d{2}:\d{2}$/.test(x.time||'')?x.time:'00:00')+':00');if(Number.isFinite(n))return n;
+   }
+   return NaN;
+ }
+ function score(x){
+   const type=String(x.type||'').toLowerCase();
+   if(!['test','neuro','neuroflex'].includes(type)&&!/neuroflex/i.test(x.title||''))return null;
+   if(x.score!==null&&x.score!==undefined&&String(x.score).trim()!==''){
+     const v=Number(x.score);return Number.isFinite(v)&&v>=-50&&v<=50?v:null;
+   }
+   const m=String(x.detail||'').match(/^\s*(?:score\s*:?\s*)?([+-]?\d{1,2}(?:[.,]\d+)?)\s*(?:[-–—·]|$)/i);
+   if(!m)return null;const v=Number(m[1].replace(',','.'));return v>=-50&&v<=50?v:null;
+ }
+ function history(){
+   try{const raw=typeof getHistory==='function'?getHistory():JSON.parse(read('murHistory')||'[]');return Array.isArray(raw)?raw.filter(x=>x&&typeof x==='object'):[]}catch(_){return []}
+ }
+ function aggregate(raw,p,now=new Date()){
+   const [start,end]=bounds(p,now);
+   const records=raw.map((x,i)=>({x,ts:timestamp(x),i})).map(r=>({...r,key:String(r.x.id??r.ts)+'/'+r.i})).sort((a,b)=>(Number.isFinite(b.ts)?b.ts:0)-(Number.isFinite(a.ts)?a.ts:0)||a.i-b.i);
+   const filtered=records.filter(r=>r.ts>=start&&r.ts<=end);
+   const points=filtered.map(r=>({...r,s:score(r.x)})).filter(r=>r.s!==null).reverse();
+   const count=zones.map(z=>points.filter(r=>zone(r.s).key===z.key).length);
+   const shares=count.map(n=>points.length?n*100/points.length:0);
+   const percentages=shares.map(Math.floor);
+   if(points.length){let remaining=100-percentages.reduce((a,b)=>a+b,0);const order=shares.map((n,i)=>({i,f:n-percentages[i]})).sort((a,b)=>b.f-a.f);for(let i=0;i<remaining;i++)percentages[order[i].i]++;}
+   const avg=points.length?Math.round(points.reduce((sum,r)=>sum+r.s,0)/points.length*10)/10:null;
+   const breaths=filtered.filter(r=>r.x.type==='breath').length;
+   const exercises=filtered.filter(r=>r.x.type==='exercise').length;
+   const tests=filtered.filter(r=>r.x.type==='test'||score(r.x)!==null).length;
+   const minutes=filtered.filter(r=>['breath','exercise'].includes(r.x.type)).reduce((sum,r)=>{const n=Number(r.x.minutes);return sum+(Number.isFinite(n)&&n>0?n:0)},0);
+   return {records,filtered,points,count,percentages,avg,breaths,exercises,tests,minutes,start,end};
+ }
+ function sphere(color){
+   let dots='';
+   for(let i=0;i<720;i++){
+     const a=2*Math.PI*i/((1+Math.sqrt(5))/2),y=1-2*(i+.5)/720,r=Math.sqrt(1-y*y),z=r*Math.sin(a),x=r*Math.cos(a);
+     const p=1/(1-z*.10),px=100+x*81*p,py=100+y*81*p;
+     dots+='<circle cx="'+px.toFixed(2)+'" cy="'+py.toFixed(2)+'" r="'+(.47+(z+1)*.54).toFixed(2)+'" fill="'+color+'" opacity="'+(.14+(z+1)*.37).toFixed(2)+'"/>';
+   }
+   return '<svg class="m317-orb" viewBox="0 0 200 200" aria-hidden="true"><defs><radialGradient id="m317-glow"><stop stop-color="'+color+'" stop-opacity=".16"/><stop offset=".70" stop-color="'+color+'" stop-opacity=".05"/><stop offset="1" stop-color="'+color+'" stop-opacity="0"/></radialGradient></defs><circle cx="100" cy="100" r="100" fill="url(#m317-glow)"/><circle cx="100" cy="100" r="81" fill="none" stroke="'+color+'" stroke-opacity=".4"/>'+dots+'</svg>';
+ }
+ function chart(points){
+   if(!points.length)return '<p class="m317-empty">'+t('Aucun test NeuroFlex pour cette période.','No NeuroFlex tests in this period.')+'</p>';
+   const w=Math.max(265,68+points.length*25),h=190,left=35,right=w-15,top=10,bottom=155;
+   const y=v=>top+(50-v)/100*(bottom-top);
+   const x=i=>points.length===1?(left+right)/2:left+8+i*(right-left-16)/(points.length-1);
+   let svg='<svg viewBox="0 0 '+w+' '+h+'" style="width:'+w+'px;min-width:100%" role="group" aria-label="'+t('Courbe des scores NeuroFlex','NeuroFlex score chart')+'">';
+   zones.forEach(z=>{svg+='<rect x="'+left+'" y="'+y(z.hi)+'" width="'+(right-left)+'" height="'+(y(z.lo)-y(z.hi))+'" fill="'+z.color+'" opacity=".12"/>'});
+   [50,28,10,0,-22,-50].forEach(v=>{svg+='<line x1="'+left+'" y1="'+y(v)+'" x2="'+right+'" y2="'+y(v)+'" stroke="#d1e8ec" stroke-opacity=".22" stroke-dasharray="3 4"/><text x="29" y="'+(y(v)+4)+'" text-anchor="end" fill="#a9c1d0" font-size="10">'+fmt(v)+'</text>'});
+   if(points.length>1)svg+='<polyline fill="none" stroke="#d2f4ef" stroke-opacity=".8" stroke-width="1.8" points="'+points.map((p,i)=>x(i)+','+y(p.s)).join(' ')+'"/>';
+   points.forEach((p,i)=>{
+     const active=p.key===selected,lab=date(p.ts,true)+' · '+fmt(p.s)+' · '+zone(p.s)[lang()];
+     svg+='<g role="button" tabindex="0" aria-label="'+escape(lab)+'" aria-pressed="'+active+'" data-point="'+escape(p.key)+'" class="m317-point"><circle cx="'+x(i)+'" cy="'+y(p.s)+'" r="12" fill="transparent"/><circle cx="'+x(i)+'" cy="'+y(p.s)+'" r="'+(active?6:4.5)+'" fill="'+zone(p.s).color+'" stroke="'+(active?'white':'#071827')+'" stroke-width="'+(active?2:1)+'"/></g>';
+     const stride=Math.max(1,Math.ceil(points.length/Math.max(2,Math.floor((right-left)/83))));
+     if(i===0||i===points.length-1||i%stride===0){
+       if(i===points.length-1&&i>0&&(i-1)%stride===0&&stride>1)return;
+       svg+='<text x="'+x(i)+'" y="178" text-anchor="'+(i===0&&points.length>1?'start':i===points.length-1&&points.length>1?'end':'middle')+'" fill="#a9c1d0" font-size="10">'+escape(period==='day'?new Date(p.ts).toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'}):date(p.ts))+'</text>';
+     }
+   });
+   return '<div class="m317-chartscroll" tabindex="0">'+svg+'</svg></div><p class="m317-note">'+t('Chaque point est un test, dans l’ordre chronologique. Touchez un point pour voir son résultat.','Each point is one test in chronological order. Tap a point to see its result.')+'</p>';
+ }
+ function details(p,points){
+   if(!p)return '';
+   const prev=points[points.indexOf(p)-1];
+   return '<div class="m317-detail" style="--z:'+zone(p.s).color+'"><div><small>'+escape(date(p.ts,true))+'</small><strong>'+fmt(p.s)+' <span>· '+t('Zone ','Zone ')+zone(p.s)[lang()]+'</span></strong></div><div><small>'+t('Écart au test précédent de la période','Change from previous test in period')+'</small><strong>'+(prev?fmt(Math.round((p.s-prev.s)*10)/10):'—')+'</strong></div></div>';
+ }
+ function render(force=false){
+   const page=$('stats');if(!page||!page.classList.contains('active'))return;
+   let root=$(rootId);
+   const raw=history(),data=aggregate(raw,period),signature=JSON.stringify([period,lang(),data.start,raw,all,limit,selected]);
+   if(!force&&root&&signature===lastSignature)return;
+   if(!root){
+     root=document.createElement('section');root.id=rootId;page.insertBefore(root,page.firstChild);page.classList.add('mur317-ready');
+   }
+   const oldScroll=root.querySelector('.m317-chartscroll')?.scrollLeft;
+   if(!data.points.some(p=>p.key===selected))selected=data.points.at(-1)?.key??null;
+   const p=data.points.find(p=>p.key===selected);
+   const z=data.avg===null?null:zone(data.avg);
+   const label=z?t('Zone ','Zone ')+z[lang()]:t('En attente d’un test','Awaiting a test');
+   const records=all?data.records:data.filtered;
+   const periods=[['day','Jour','Day'],['week','Semaine','Week'],['month','Mois','Month'],['year','Année','Year']];
+   const stats=[[data.breaths,'Respirations','Breathing sessions','≈'],[data.exercises,'Exercices','Exercises','✧'],[Math.round(data.minutes*10)/10,'Minutes','Minutes','◷'],[data.tests,'Tests','Tests','◎']];
+   const names={breath:t('Respiration','Breathing'),exercise:t('Exercice','Exercise'),test:'NeuroFlex'};
+   root.innerHTML='<header class="m317-head"><div class="m317-kicker">'+t('MON PARCOURS','MY JOURNEY')+'</div><h2>'+t('Mon évolution','My progress')+'</h2><p>'+t('Observer, comprendre, avancer.','Observe, understand, move forward.')+'</p></header>'+
+     '<div class="m317-periods" role="group" aria-label="'+t('Période','Period')+'">'+periods.map(([k,fr,en])=>'<button type="button" data-period="'+k+'" aria-pressed="'+(period===k)+'">'+t(fr,en)+'</button>').join('')+'</div>'+
+     '<div class="m317-date">'+escape(date(data.start))+' — '+escape(date(data.end))+'</div>'+
+     '<section class="m317-card m317-hero" style="--z:'+(z?.color||'#8fb2c1')+'"><div class="m317-over">'+t('TENDANCE NEUROFLEX','NEUROFLEX TREND')+'</div><div class="m317-orbwrap">'+sphere(z?.color||'#8fb2c1')+'<div class="m317-score"><strong>'+(data.avg===null?'—':fmt(data.avg))+'</strong><small>/ ±50</small></div></div><div class="m317-zone">'+label+'</div><div class="m317-note">'+(data.points.length?data.points.length+' '+t('test(s) avec score · moyenne de la période','scored test(s) · period average'):t('Pas encore de score sur cette période.','No score yet for this period.'))+'</div></section>'+
+     '<section class="m317-card" id="mur317-curve"><div class="m317-section"><h3>'+t('Évolution NeuroFlex','NeuroFlex trend')+'</h3><span>'+data.points.length+' '+t('test(s)','test(s)')+'</span></div>'+chart(data.points)+details(p,data.points)+'</section>'+
+     '<section class="m317-card"><div class="m317-section"><h3>'+t('Répartition des zones','Zone distribution')+'</h3></div><p class="m317-note">'+t('Part des tests avec score, et non du temps passé.','Share of scored tests, not time spent.')+'</p>'+
+     (data.points.length?'<div class="m317-bar">'+zones.map((z,i)=>'<i style="width:'+(data.count[i]/data.points.length*100)+'%;background:'+z.color+'"></i>').join('')+'</div>':'')+
+     '<div class="m317-zones">'+zones.map((z,i)=>'<div><span class="m317-dot" style="background:'+z.color+'"></span><span>'+z[lang()]+'</span><strong>'+(data.points.length?data.percentages[i]+' %':'—')+'</strong><small>'+data.count[i]+'</small></div>').join('')+'</div></section>'+
+     '<section class="m317-card"><div class="m317-section"><h3>'+t('Mes pratiques','My practices')+'</h3></div><div class="m317-practices">'+stats.map(([n,fr,en,ico])=>'<div><span class="m317-icon">'+ico+'</span><strong>'+Number(n).toLocaleString(locale())+'</strong><small>'+t(fr,en)+'</small></div>').join('')+'</div><p class="m317-note">'+t('Minutes : durées enregistrées des pratiques.','Minutes: recorded practice durations.')+'</p></section>'+
+     '<section class="m317-card"><div class="m317-section"><h3>'+t('Historique','History')+'</h3><button class="m317-link" type="button" data-all aria-pressed="'+all+'">'+(all?t('Cette période','This period'):t('Tout voir','View all'))+'</button></div><p class="m317-note">'+(all?t('Toutes les dates','All dates'):t('Période sélectionnée','Selected period'))+' · '+records.length+' '+t('entrée(s)','entry / entries')+'</p>'+
+     (records.length?'<div class="m317-history">'+records.slice(0,limit).map(r=>{const s=score(r.x),c=s===null?'#9cb8c6':zone(s).color;return '<div class="m317-entry"><span class="m317-dot" style="background:'+c+'"></span><div><strong>'+escape(r.x.title||names[r.x.type]||t('Activité','Activity'))+'</strong><small>'+escape(Number.isFinite(r.ts)?date(r.ts,true):t('Date inconnue','Unknown date'))+(r.x.detail?' · '+escape(r.x.detail):'')+'</small></div>'+(s===null?'':'<strong style="color:'+c+'">'+fmt(s)+'</strong>')+'</div>'}).join('')+'</div>':'<p class="m317-empty">'+t('Aucune activité enregistrée.','No recorded activity.')+'</p>')+
+     (records.length>limit?'<button class="m317-more" type="button" data-more>'+t('Afficher plus','Show more')+'</button>':'')+'</section>';
+   if(oldScroll!==undefined){const el=root.querySelector('.m317-chartscroll');if(el)el.scrollLeft=oldScroll;}
+   lastSignature=JSON.stringify([period,lang(),data.start,raw,all,limit,selected]);
+ }
+ function schedule(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;render()})}
+ function boot(){
+   const page=$('stats');if(!page)return;
+   if($(id))return;
+   const style=document.createElement('style');style.id=id;
+   style.textContent=`
+ #stats.mur317-ready > .stats-title-card,#stats.mur317-ready > #statsFold,#stats.mur317-ready > #neuroFold,#stats.mur317-ready > #historyFold{display:none!important}
+ #stats #mur-v317-evolution-panel{display:grid;gap:13px;padding:2px 0 18px;color:#f4fbff;min-width:0;text-align:left}
+ #stats #mur-v317-evolution-panel *{box-sizing:border-box}
+ #stats .m317-head{text-align:center;padding:10px 0 0}
+ #stats .m317-kicker,#stats .m317-over{font-size:10px;letter-spacing:.19em;color:#a7e6dc;font-weight:700}
+ #stats .m317-head h2{font-size:clamp(24px,6vw,32px)!important;line-height:1.18;margin:6px 0!important;font-weight:650;color:#f4fbff}
+ #stats .m317-head p,#stats .m317-date{font-size:12px;color:#c3d6df;margin:0;text-align:center}
+ #stats .m317-periods{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px;border:1px solid rgba(171,226,229,.18);border-radius:18px;background:rgba(3,18,34,.56)}
+ #stats #mur-v317-evolution-panel button{font:inherit;cursor:pointer;min-width:0}
+ #stats .m317-periods button{border:0!important;border-radius:14px!important;padding:9px 2px!important;font-size:12px!important;background:transparent!important;color:#cfebed!important;box-shadow:none!important}
+ #stats .m317-periods button[aria-pressed=true]{background:rgba(80,201,179,.22)!important;color:#e7fffb!important;box-shadow:inset 0 0 0 1px rgba(115,244,214,.45)!important}
+ #stats .m317-card{background:linear-gradient(155deg,rgba(12,35,52,.78),rgba(6,18,35,.63));border:1px solid rgba(165,220,232,.19);border-radius:23px;padding:16px;min-width:0;box-shadow:0 9px 26px rgba(1,9,21,.14)}
+ #stats .m317-hero{text-align:center;padding:16px 14px 19px}
+ #stats .m317-orbwrap{width:186px;height:186px;max-width:100%;margin:5px auto 0;position:relative;display:grid;place-items:center}
+ #stats .m317-orb{width:100%;height:100%;position:absolute;inset:0;filter:drop-shadow(0 0 7px var(--z));animation:m317-breathe 6s ease-in-out infinite}
+ @keyframes m317-breathe{0%,100%{transform:scale(.97)}50%{transform:scale(1.02)}}
+ @media(prefers-reduced-motion:reduce){#stats .m317-orb{animation:none}}
+ #stats .m317-score{position:relative;z-index:1;display:grid;place-items:center;background:radial-gradient(ellipse,rgba(5,19,32,.92) 22%,rgba(5,19,32,.68) 55%,transparent 75%);width:115px;height:115px;align-content:center}
+ #stats .m317-score strong{font-size:43px;line-height:1;font-weight:650;color:#fff;letter-spacing:-.04em}
+ #stats .m317-score small{color:#c6dbdf;font-size:11px;margin-top:5px}
+ #stats .m317-zone{color:var(--z);font-weight:650;font-size:17px}
+ #stats .m317-note{font-size:11px;line-height:1.45;color:#acc4d0;margin:5px 0 0}
+ #stats .m317-section{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 7px}
+ #stats .m317-section h3{font-size:15px!important;line-height:1.25!important;margin:0!important;color:#f4fbff}
+ #stats .m317-section>span{font-size:11px;color:#a9c1d0;white-space:nowrap}
+ #stats .m317-chartscroll{overflow-x:auto;max-width:100%;padding:5px 0 0;overscroll-behavior-x:contain}
+ #stats .m317-chartscroll svg{display:block;height:auto;max-width:none}
+ #stats .m317-point{cursor:pointer;outline:none}
+ #stats .m317-point:focus-visible circle:last-child{stroke:white;stroke-width:3}
+ #stats .m317-detail{display:flex;justify-content:space-between;align-items:center;gap:10px;background:rgba(2,12,25,.48);border-left:2px solid var(--z);border-radius:12px;padding:10px 12px;margin-top:10px}
+ #stats .m317-detail>div{display:grid;gap:4px}
+ #stats .m317-detail small{font-size:10px;color:#a9c1d0}
+ #stats .m317-detail strong{font-size:18px;color:var(--z)}
+ #stats .m317-detail strong span{font-size:12px;font-weight:600}
+ #stats .m317-detail>div:last-child{text-align:right}
+ #stats .m317-bar{height:9px;background:rgba(255,255,255,.08);display:flex;overflow:hidden;border-radius:20px;margin:13px 0}
+ #stats .m317-bar i{display:block;height:100%}
+ #stats .m317-zones{display:grid;gap:8px}
+ #stats .m317-zones>div{display:grid;grid-template-columns:9px 1fr auto 28px;align-items:center;gap:8px;font-size:12px;color:#e2f0f2}
+ #stats .m317-zones strong{font-size:13px;font-variant-numeric:tabular-nums}
+ #stats .m317-zones small{color:#9bb3c0;text-align:right;font-size:10px}
+ #stats .m317-dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
+ #stats .m317-practices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+ #stats .m317-practices>div{padding:10px;background:rgba(6,20,35,.42);border:1px solid rgba(165,220,232,.10);border-radius:15px;min-width:0;display:grid;grid-template-columns:24px 1fr;align-items:center;gap:2px 6px}
+ #stats .m317-practices strong{font-size:23px;line-height:1.12;color:#e8f9fd}
+ #stats .m317-practices small{grid-column:2;font-size:11px;color:#aec6d0;overflow-wrap:anywhere}
+ #stats .m317-icon{font-size:23px;grid-row:span 2;color:#80e3d1;font-weight:400}
+ #stats .m317-link,#stats .m317-more{color:#a4f3dc!important;background:rgba(58,149,137,.13)!important;border:1px solid rgba(123,219,201,.22)!important;border-radius:12px!important;padding:7px 10px!important;box-shadow:none!important;font-size:11px!important}
+ #stats .m317-history{margin-top:8px}
+ #stats .m317-entry{display:flex;align-items:center;gap:10px;border-bottom:1px solid rgba(175,216,232,.11);padding:11px 0;min-width:0}
+ #stats .m317-entry>div{flex:1;min-width:0;display:grid;gap:3px;overflow-wrap:anywhere}
+ #stats .m317-entry strong{font-size:13px}
+ #stats .m317-entry small{font-size:11px;line-height:1.4;color:#aac2cf}
+ #stats .m317-more{width:100%;margin-top:10px}
+ #stats .m317-empty{font-size:12px;color:#bdd1da;text-align:center;padding:16px 4px;margin:0}
+ @media(min-width:700px){#stats #mur-v317-evolution-panel{max-width:760px;margin:0 auto;width:100%;grid-template-columns:repeat(2,minmax(0,1fr))}#stats .m317-head,#stats .m317-periods,#stats .m317-date,#stats #mur317-curve,#stats .m317-card:last-child{grid-column:1/-1}#stats .m317-hero{grid-column:1/-1}}
+ `;
+   document.head.appendChild(style);
+   page.addEventListener('click',e=>{
+     const root=$(rootId);if(!root?.contains(e.target))return;
+     const b=e.target.closest('[data-period],[data-point],[data-all],[data-more]');if(!b)return;
+     if(b.hasAttribute('data-period')){period=b.dataset.period;try{localStorage.setItem('mur317Period',period)}catch(_){} selected=null;all=false;limit=8;}
+     else if(b.hasAttribute('data-point'))selected=b.dataset.point;
+     else if(b.hasAttribute('data-all')){all=!all;limit=8;}
+     else limit+=20;
+     const focus=b.matches(':focus-visible'),query=b.hasAttribute('data-point')?'[data-point]':b.hasAttribute('data-period')?'[data-period]':b.hasAttribute('data-all')?'[data-all]':'[data-more]';
+     const value=b.dataset.point||b.dataset.period;
+     render(true);
+     if(focus){const target=[...$(rootId).querySelectorAll(query)].find(el=>!value||(el.dataset.point||el.dataset.period)===value);target?.focus({preventScroll:true})}
+   });
+   page.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.hasAttribute('data-point')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
+   new MutationObserver(m=>{if(m.some(x=>x.type==='attributes'&&x.target===page||!$(rootId)?.contains(x.target)))schedule()}).observe(page,{attributes:true,attributeFilter:['class'],childList:true,subtree:true});
+   new MutationObserver(schedule).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+   window.addEventListener('storage',schedule);
+   // Relecture légère uniquement pendant l'affichage (y compris après une synchro).
+   setInterval(()=>{if(page.classList.contains('active'))schedule()},1200);
+   if(typeof openStatsTrendPanel==='function'){
+     const old=openStatsTrendPanel;
+     openStatsTrendPanel=function(){if(page.classList.contains('active')){render();$('mur317-curve')?.scrollIntoView({behavior:'smooth',block:'start'});try{openStatsTrendOnEntry=false}catch(_){}return}return old.apply(this,arguments)};
+   }
+   schedule();
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+})();
