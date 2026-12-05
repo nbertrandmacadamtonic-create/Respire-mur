@@ -13726,3 +13726,25 @@ body #exercises:has(#mur287-menu) #exerciseList .zone-title{
  `;
  document.head.appendChild(style);
 })();
+
+/* V314 — Supprimer le fond opaque du véritable élément image, sans toucher aux fichiers WebP. */
+;(()=>{
+ 'use strict';
+ const id='mur-v314-transparent-exercise-image';
+ if(document.getElementById(id))return;
+ const style=document.createElement('style');style.id=id;
+ style.textContent=`
+ html body main.app #exercises.page.active #exerciseDetail:not(.is-empty) #visualAsset,
+ html body main.app #exercises.page.active #exerciseDetail:not(.is-empty) #visualAsset.exercise-free-image,
+ html body main.app #exercises.page.active #exerciseDetail:not(.is-empty) .mur-exsphere-stage:not(.mur-exsphere-zoom),
+ html body main.app #exercises.page.active #exerciseDetail:not(.is-empty) .mur-exsphere-stage:not(.mur-exsphere-zoom) canvas,
+ html body main.app #exercises.page.active #exerciseDetail:not(.is-empty) #visualWrap {
+   background:transparent!important;background-color:transparent!important;background-image:none!important;
+   border:0!important;box-shadow:none!important;outline:0!important;
+ }
+ html body main.app #exercises.page.active #exerciseDetail:not(.is-empty) #visualAsset{border-radius:0!important;}
+ html body main.app #exercises.page.active #exerciseDetail:not(.is-empty) #visualAsset:focus-visible,
+ html body main.app #exercises.page.active #exerciseDetail:not(.is-empty) .mur-exsphere-stage:focus-visible{outline:2px solid #85e9bd!important;outline-offset:3px!important;}
+ `;
+ document.head.appendChild(style);
+})();
