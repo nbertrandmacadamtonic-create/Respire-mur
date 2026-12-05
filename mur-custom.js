@@ -14167,7 +14167,10 @@ body #exercises:has(#mur287-menu) #exerciseList .zone-title{
  body #exercises.active.mur287-visible #mur287-menu:has(.mur287-grid) .mur287-grid{max-width:min(680px,100%,max(180px,calc((var(--m296-space,60dvh) - 90px) * .75)))!important}
  #exercises.mur309-collection #exerciseCardsLibrary .exercise-library-head .title-kicker{display:none!important}
  #exercises.mur309-collection #exerciseCardsLibrary .exercise-library-head{padding:14px 6px 18px!important;background:transparent!important;border:0!important;box-shadow:none!important}
- #exercises.mur309-collection #exerciseCardsLibrary .exercise-library-head h3{display:none!important}
+ #exercises.mur309-collection #exerciseCardsLibrary .exercise-library-head h3{font-size:clamp(25px,6vw,34px)!important;line-height:1.12!important;color:#ffe5ab!important;text-shadow:0 0 18px #e4b55b44;margin:0 0 5px!important;font-weight:650!important}
+ html body .app #exercises.active.mur309-collection > .card:has(#exerciseModeTabs),
+ html body .app #exercises.active.mur309-collection > .card:has(> .status > .page-title),
+ html body .app #exercises.active.mur309-collection > .mur309-menu-header{display:none!important;visibility:hidden!important;margin:0!important;padding:0!important}
  #exercises.mur309-collection #exerciseCardsLibrary .exercise-library-head .badge{color:#ffe4a4!important;border-color:#eac07866!important;background:#a7793c22!important}
  #exercises .mur319-reward:focus-visible{outline:2px solid #ffe4a4!important;outline-offset:3px}
  `;document.head.append(css);
