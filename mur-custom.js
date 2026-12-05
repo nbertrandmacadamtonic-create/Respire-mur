@@ -13595,7 +13595,8 @@ body #exercises:has(#mur287-menu) #exerciseList .zone-title{
  body #exercises.exercise-detail-open > section.card:has(.page-title),
  body #exercises.exercise-detail-open > section.card:has(#exerciseModeTabs),
  body #exercises.exercise-detail-open .mur310-exercise-header,
- body #exercises.mur309-detail .mur310-exercise-header{
+ body #exercises.mur309-detail .mur310-exercise-header,
+ html body #exercises.mur309-collection .mur310-exercise-header{
    display:none!important;visibility:hidden!important;
  }
  `;document.head.append(style);
@@ -13604,18 +13605,18 @@ body #exercises:has(#mur287-menu) #exerciseList .zone-title{
   const saved=new Map();let queued=false;
   function sync(){queued=false;
    const detail=document.getElementById('exerciseDetail');
-   const open=page.classList.contains('exercise-detail-open')||page.classList.contains('mur309-detail')||Boolean(window.currentExerciseKey&&detail&&!detail.classList.contains('is-empty'));
+   const open=page.classList.contains('mur309-collection')||page.classList.contains('exercise-detail-open')||page.classList.contains('mur309-detail')||Boolean(window.currentExerciseKey&&detail&&!detail.classList.contains('is-empty'));
    const headers=new Set();
-   for(const node of page.querySelectorAll('.page-title,#exerciseModeTabs,.mur309-menu-header')){
+   for(const node of page.querySelectorAll('.page-title,#exerciseModeTabs,.mur309-menu-header,.mur310-exercise-header')){
     if(node.closest('#exerciseDetail,#mur287-menu,#exerciseCardsLibrary'))continue;
     let top=node;while(top.parentElement&&top.parentElement!==page)top=top.parentElement;
     if(top.parentElement===page&&!top.contains(detail)&&!top.matches('#exerciseList,#mur287-menu,.mur305-back-row'))headers.add(top);
    }
-   for(const h of headers){h.classList.add('mur310-exercise-header');if(open){if(!saved.has(h))saved.set(h,[h.style.getPropertyValue('display'),h.style.getPropertyPriority('display')]);if(h.style.getPropertyValue('display')!=='none'||h.style.getPropertyPriority('display')!=='important')h.style.setProperty('display','none','important');}}
+   for(const h of headers){if(!h.classList.contains('mur310-exercise-header'))h.classList.add('mur310-exercise-header');if(open){if(!saved.has(h))saved.set(h,[h.style.getPropertyValue('display'),h.style.getPropertyPriority('display')]);if(h.style.getPropertyValue('display')!=='none'||h.style.getPropertyPriority('display')!=='important')h.style.setProperty('display','none','important');}}
    if(!open){for(const [h,[value,priority]] of saved){if(value)h.style.setProperty('display',value,priority);else h.style.removeProperty('display');}saved.clear();}
   }
   function schedule(){if(!queued){queued=true;requestAnimationFrame(sync);}}
-  new MutationObserver(schedule).observe(page,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
+  new MutationObserver(records=>{if(records.some(r=>r.type==='childList'||r.attributeName==='class'||saved.has(r.target)))schedule();}).observe(page,{subtree:true,childList:true,attributes:true,attributeFilter:['class','style']});
   sync();
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
