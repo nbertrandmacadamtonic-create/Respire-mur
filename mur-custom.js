@@ -1372,11 +1372,21 @@ if (closeTimer)
 window.clearTimeout(closeTimer);
 closeTimer = 0;
 }
-function scheduleClose() {
-stopCloseTimer();
-// V300: les menus restent accessibles jusqu’à une action utilisateur.
+// V320 : ouverture et retour 30 % plus rapides, trois secondes de lecture
+// à partir de la fin réelle du déploiement des cinq sphères.
+const V320_OPEN_MS = 4000 / 1.30;
+const V320_HOLD_MS = 3000;
+function scheduleClose(ready = false) {
+if (!open) return;
+if (ready === true) stopCloseTimer();
+else if (closeTimer) return;
+const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+closeTimer = window.setTimeout(() => {
 closeTimer = 0;
+if (open) closeMenu();
+}, V320_HOLD_MS + (ready === true || reduced ? 0 : V320_OPEN_MS));
 }
+circle.addEventListener('mur-five-ready', () => scheduleClose(true));
 function openMenu() {
 if (open)
 return;
@@ -1877,7 +1887,7 @@ window.MUR_HOME_PARTICLES_V33 = { particles: COUNT, sphereRotation: 'clockwise',
 'use strict';
 if (window.MUR_HOME_FIVE_V87)
 return;
-const N = 700, PER = 140, CENTER_PER = 140, OPEN_MS = 4000, CLOSE_MS = 1500;
+const N = 700, PER = 140, CENTER_PER = 140, OPEN_MS = 4000 / 1.30, CLOSE_MS = 1500 / 1.30;
 const TAU = Math.PI * 2, GOLD = Math.PI * (3 - Math.sqrt(5));
 const GROUPS = [
 { key: 'quick', fr: 'Urgence', en: 'Urgent', icon: 'ϟ', rgb: [239, 78, 91] },
@@ -2096,6 +2106,7 @@ layer.classList.remove('is-visible');
 document.body.classList.remove('mur-five-open');
 }
 else {
+circle.dispatchEvent(new Event('mur-five-ready'));
 raf = requestAnimationFrame(idle);
 }
 }
@@ -2135,6 +2146,8 @@ draw(start);
 if (!value) {
 layer.classList.remove('is-visible');
 document.body.classList.remove('mur-five-open');
+} else {
+circle.dispatchEvent(new Event('mur-five-ready'));
 }
 return;
 }
@@ -2148,7 +2161,7 @@ cancelAnimationFrame(raf); layer.remove(); document.body.classList.remove('mur-f
 window.addEventListener('resize', () => { if (open || progress)
 layout(); }, { passive: true });
 // V304 : aucun déploiement automatique. Le menu attend un clic ou une activation clavier.
-window.MUR_HOME_FIVE_V87 = { sourceParticles: N, particlesPerSphere: PER, centralSphereParticles: CENTER_PER, smallSpheres: 5, openMs: OPEN_MS, closeMs: CLOSE_MS, layout: 'v300-central-flux-dissolution' };
+window.MUR_HOME_FIVE_V87 = { sourceParticles: N, particlesPerSphere: PER, centralSphereParticles: CENTER_PER, smallSpheres: 5, openMs: OPEN_MS, closeMs: CLOSE_MS, layout: 'v320-central-flux-dissolution', holdMs: 3000 };
 }
 if (document.readyState === 'loading')
 document.addEventListener('DOMContentLoaded', init, { once: true });
