@@ -13187,7 +13187,7 @@ function markRecommended(root){
  for(const card of root.querySelectorAll('.mur287-family')){const on=!!key&&card.dataset.family===key;card.classList.toggle('mur290-recommended',on);const f=families.find(x=>x[0]===card.dataset.family);if(f){const label=f[en()?3:1]+' — '+f[en()?4:2]+(on?(en()?' — Recommended':' — Recommandé selon NeuroFlex'):'');if(card.getAttribute('aria-label')!==label)card.setAttribute('aria-label',label);}}
 }
 function schedule(){if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;sync();});}
-function boot(){const page=$('exercises');if(!page)return;sync();new MutationObserver(records=>{if(records.some(r=>!r.target.closest?.('#mur287-menu')&&!r.target.parentElement?.closest('#mur287-menu')))schedule();}).observe(page,{subtree:true,childList:true,attributes:true,attributeFilter:['class','style']});new MutationObserver(schedule).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});const orig=window.openRecommendedExercises;if(typeof orig==='function')window.openRecommendedExercises=function(){const key=typeof getRecommendedExerciseZoneKey==='function'?getRecommendedExerciseZoneKey():null;const result=orig.apply(this,arguments);if(key&&families.some(f=>f[0]===key))show(key);return result;};document.addEventListener('visibilitychange',schedule);window.addEventListener('storage',schedule);setInterval(()=>{if(page.classList.contains('active'))sync();},600);}
+function boot(){const page=$('exercises');if(!page)return;page.addEventListener('mur319-menu-reset',()=>show(null));sync();new MutationObserver(records=>{if(records.some(r=>!r.target.closest?.('#mur287-menu')&&!r.target.parentElement?.closest('#mur287-menu')))schedule();}).observe(page,{subtree:true,childList:true,attributes:true,attributeFilter:['class','style']});new MutationObserver(schedule).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});const orig=window.openRecommendedExercises;if(typeof orig==='function')window.openRecommendedExercises=function(){const key=typeof getRecommendedExerciseZoneKey==='function'?getRecommendedExerciseZoneKey():null;const result=orig.apply(this,arguments);if(key&&families.some(f=>f[0]===key))show(key);return result;};document.addEventListener('visibilitychange',schedule);window.addEventListener('storage',schedule);setInterval(()=>{if(page.classList.contains('active'))sync();},600);}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
 
@@ -14122,6 +14122,80 @@ body #exercises:has(#mur287-menu) #exerciseList .zone-title{
      openStatsTrendPanel=function(){if(page.classList.contains('active')){view='curve';render();$('mur317-curve')?.scrollIntoView({behavior:'smooth',block:'start'});try{openStatsTrendOnEntry=false}catch(_){}return}return old.apply(this,arguments)};
    }
    schedule();
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+})();
+
+/* V319 — Album Paniflex : récompense et retour fiable au menu Exercices. */
+;(()=>{
+ 'use strict';
+ const $=id=>document.getElementById(id);
+ const english=()=>/^en/i.test(localStorage.getItem('mur-ui-language')||localStorage.getItem('murLanguage')||localStorage.getItem('murLang')||document.documentElement.lang||'fr');
+ const t=(fr,en)=>english()?en:fr;
+ const icon='<svg viewBox="0 0 72 64" aria-hidden="true"><defs><linearGradient id="mur319-gold" x2="1" y2="1"><stop stop-color="#fff1bc"/><stop offset=".45" stop-color="#eac078"/><stop offset="1" stop-color="#9d6c32"/></linearGradient></defs><g fill="#122b3a" stroke="url(#mur319-gold)" stroke-width="1.5"><rect x="12" y="12" width="28" height="39" rx="5" transform="rotate(-17 26 32)"/><rect x="32" y="12" width="28" height="39" rx="5" transform="rotate(17 46 32)"/><rect x="22" y="7" width="28" height="45" rx="6" fill="#213947"/></g><path d="M36 16l2.8 7.4 7.8 2.6-7.8 2.6L36 36l-2.8-7.4-7.8-2.6 7.8-2.6z" fill="#ffe6a1"/><path d="M27 42h18M29 46h14" stroke="#eac078" stroke-linecap="round" opacity=".65"/><circle cx="61" cy="9" r="2" fill="#fff0c2"/><circle cx="8" cy="52" r="1.5" fill="#eac078"/></svg>';
+ function boot(){
+  const page=$('exercises');if(!page||$('mur-v319-paniflex'))return;
+  const css=document.createElement('style');css.id='mur-v319-paniflex';css.textContent=`
+ body #exercises.active #mur287-menu .mur309-paniflex.mur319-reward{
+   display:grid!important;grid-template-columns:62px minmax(0,1fr) 18px;align-items:center;gap:10px;text-align:left!important;
+   width:min(100%,420px)!important;min-height:76px!important;margin:7px auto 0!important;padding:7px 12px!important;
+   border:1px solid rgba(247,207,132,.65)!important;border-radius:20px!important;color:#fff0c8!important;
+   background:radial-gradient(ellipse at 12% 15%,rgba(225,177,89,.20),transparent 64%),linear-gradient(125deg,rgba(15,41,56,.92),rgba(13,26,43,.88))!important;
+   box-shadow:inset 0 1px 0 #ffe8aa26,0 0 19px #e7b96120!important;
+ }
+ #exercises .mur319-reward svg{width:62px;height:56px;filter:drop-shadow(0 0 6px #eecb8270)}
+ #exercises .mur319-reward-copy{display:grid;gap:3px;min-width:0}
+ #exercises .mur319-reward-copy strong{font-size:clamp(15px,4vw,19px);line-height:1.1;color:#ffe4a4;font-weight:650}
+ #exercises .mur319-reward-copy small{font-size:10px;color:#d0dce2;line-height:1.2}
+ #exercises .mur319-progress{height:3px;border-radius:4px;background:#ffffff1c;overflow:hidden;margin-top:2px}
+ #exercises .mur319-progress i{display:block;height:100%;background:linear-gradient(90deg,#a7793c,#ffe1a0);border-radius:4px}
+ #exercises .mur319-arrow{font-size:25px;color:#f5d18b}
+ body #exercises.active.mur287-visible #mur287-menu:has(.mur287-grid) .mur287-grid{max-width:min(680px,100%,max(180px,calc((var(--m296-space,60dvh) - 90px) * .75)))!important}
+ #exercises.mur309-collection #exerciseCardsLibrary .exercise-library-head .title-kicker{display:none!important}
+ #exercises.mur309-collection #exerciseCardsLibrary .exercise-library-head{padding:14px 6px 18px!important;background:transparent!important;border:0!important;box-shadow:none!important}
+ #exercises.mur309-collection #exerciseCardsLibrary .exercise-library-head h3{font-size:clamp(25px,6vw,34px)!important;line-height:1.12!important;color:#ffe5ab!important;text-shadow:0 0 18px #e4b55b44;margin:0 0 5px!important;font-weight:650!important}
+ #exercises.mur309-collection #exerciseCardsLibrary .exercise-library-head .badge{color:#ffe4a4!important;border-color:#eac07866!important;background:#a7793c22!important}
+ #exercises .mur319-reward:focus-visible{outline:2px solid #ffe4a4!important;outline-offset:3px}
+ `;document.head.append(css);
+  let frame=0;
+  function sync(){
+   frame=0;
+   const button=$('mur287-menu')?.querySelector('.mur309-paniflex');
+   if(!button)return;
+   let count=0,total=0;try{count=completedExerciseKeys().size;total=Object.keys(EXERCISES).length;}catch(_){}
+   const label=t('Album Paniflex','Paniflex album'),sub=total?count+'/'+total+' '+t('cartes débloquées','cards unlocked'):t('Vos cartes à collectionner','Your collectible cards');
+   const sig=label+'|'+sub;
+   if(button.dataset.mur319===sig)return;
+   button.dataset.mur319=sig;button.classList.add('mur319-reward');
+   button.innerHTML=icon+'<span class="mur319-reward-copy"><strong>'+label+'</strong><small>'+sub+'</small><span class="mur319-progress" aria-hidden="true"><i style="width:'+(total?Math.min(100,count/total*100):0)+'%"></i></span></span><span class="mur319-arrow" aria-hidden="true">›</span>';
+   button.setAttribute('aria-label',label+' — '+sub);
+  }
+  function schedule(){if(!frame)frame=requestAnimationFrame(sync);}
+  function resetAlbum(){
+   page.classList.remove('mur309-collection','mur309-family');
+   page.dispatchEvent(new Event('mur319-menu-reset'));
+  }
+  // L'entrée native remet le mode liste. Retirer d'abord l'état collection qui
+  // masquait aussi bien le menu des familles que la bibliothèque devenue cachée.
+  if(typeof window.showPage==='function'){
+   const original=window.showPage;
+   window.showPage=function(id){
+    const wasAlbum=id==='exercises'&&page.classList.contains('mur309-collection');
+    if(wasAlbum)resetAlbum();
+    const result=original.apply(this,arguments);
+    if(wasAlbum&&page.classList.contains('active')){page.dispatchEvent(new Event('mur319-menu-reset'));schedule();}
+    return result;
+   };
+  }
+  // Certaines barres appellent directement la navigation native.
+  document.addEventListener('click',e=>{
+   const b=e.target.closest?.('#navExercises,[data-page="exercises"],[onclick]');
+   const exerciseNav=b&&(b.id==='navExercises'||b.dataset.page==='exercises'||/showPage\s*\(\s*['"]exercises['"]/.test(b.getAttribute('onclick')||''));
+   if(exerciseNav&&page.classList.contains('active')&&page.classList.contains('mur309-collection'))resetAlbum();
+  },true);
+  new MutationObserver(schedule).observe(page,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
+  new MutationObserver(schedule).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+  window.addEventListener('storage',schedule);schedule();
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
