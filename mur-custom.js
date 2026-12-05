@@ -13285,3 +13285,42 @@ body #exercises:has(#mur287-menu) #exerciseList .zone-title{
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
+
+/* V296 — menus Exercices compacts, titre sans calque, hauteur utile mesurée. */
+;(()=>{
+ const st=document.createElement('style');st.id='mur-v296-exercise-fit';st.textContent=`
+ #exercises.active.mur287-visible > section.card:has(#exerciseModeTabs),
+ #exercises.active.mur287-visible > section.card:has(#exerciseModeTabs) .status,
+ #exercises.active.mur287-visible > section.card:has(#exerciseModeTabs) .page-title,
+ #exercises.active.mur287-visible #mur287-menu .mur287-head{
+ background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+ }
+ #exercises.active.mur287-visible > section.card:has(#exerciseModeTabs)::before,
+ #exercises.active.mur287-visible > section.card:has(#exerciseModeTabs)::after,
+ #exercises.active.mur287-visible > section.card:has(#exerciseModeTabs) .status::before,
+ #exercises.active.mur287-visible > section.card:has(#exerciseModeTabs) .status::after{content:none!important;display:none!important;}
+ #exercises.active.mur287-visible > section.card:has(#exerciseModeTabs){padding:3px 4px!important;margin:0 0 4px!important;min-height:0!important;}
+ #exercises.active.mur287-visible > section.card:has(#exerciseModeTabs) .status{padding:0!important;margin:0!important;min-height:0!important;}
+ #exercises.active.mur287-visible > section.card:has(#exerciseModeTabs) .page-title h2{font-size:clamp(20px,4.8vw,28px)!important;line-height:1.08!important;margin:2px 0!important;}
+ #exercises.active.mur287-visible > section.card:has(#exerciseModeTabs) .title-sub{font-size:11px!important;line-height:1.15!important;margin:2px 0!important;}
+ #exercises.active.mur287-visible #mur287-menu{padding:2px 3px 4px!important;margin:0 auto!important;--m296-space:calc(100dvh - 200px);}
+ #exercises.active.mur287-visible #mur287-menu .mur287-grid{max-width:min(680px,100%,calc((var(--m296-space) - 12px) * .75))!important;gap:7px!important;margin:0 auto!important;}
+ #exercises.active.mur287-visible #mur287-menu:has(.mur287-rows){display:flex!important;flex-direction:column!important;gap:4px!important;}
+ #mur287-menu .mur287-head{flex:none!important;gap:4px!important;grid-template-columns:34px 1fr 34px!important;}
+ #mur287-menu .mur287-head h3{font-size:clamp(15px,3.8vw,21px)!important;line-height:1.1!important;}
+ #mur287-menu .mur287-head .mur287-intro{font-size:11px!important;line-height:1.15!important;margin:2px 0!important;}
+ #mur287-menu .mur287-back{width:34px!important;height:34px!important;}
+ #mur287-menu .mur287-hero{margin:0 auto 2px!important;flex:none!important;}
+ #mur287-menu .mur287-hero .mur287-art{width:auto!important;height:clamp(48px,calc(var(--m296-space) * .20),110px)!important;max-width:100%!important;aspect-ratio:3/4!important;object-fit:contain!important;}
+ #mur287-menu .mur287-rows{gap:5px!important;grid-template-rows:repeat(4,minmax(0,1fr));}
+ #mur287-menu .mur287-row{grid-template-columns:clamp(44px,16vw,78px) minmax(0,1fr) 12px!important;gap:7px!important;padding:3px 6px!important;min-height:0!important;}
+ #mur287-menu .mur287-row .mur287-thumb{height:clamp(32px,calc((var(--m296-space) - 70px - clamp(48px,calc(var(--m296-space) * .20),110px)) / 4 - 10px),70px)!important;width:100%!important;aspect-ratio:auto!important;object-fit:contain!important;background:transparent!important;}
+ #mur287-menu .mur287-row strong{font-size:clamp(12px,3.5vw,16px)!important;line-height:1.1!important;}
+ #mur287-menu .mur287-row small{font-size:clamp(10px,2.7vw,12px)!important;line-height:1.15!important;margin-top:2px!important;}
+ `;document.head.appendChild(st);
+ function boot(){const page=document.getElementById('exercises');if(!page)return;let raf=0;
+ function fit(){raf=0;const root=document.getElementById('mur287-menu');if(!root||!page.classList.contains('mur287-visible'))return;const nav=document.querySelector('.tabbar');const vv=window.visualViewport;const bottom=vv?vv.offsetTop+vv.height:window.innerHeight;const nr=nav?.getBoundingClientRect();const end=nr&&nr.height>0&&nr.top>0?Math.min(bottom,nr.top):bottom;const top=root.getBoundingClientRect().top;const space=Math.max(140,Math.floor(end-top-8));const val=space+'px';if(root.style.getPropertyValue('--m296-space')!==val)root.style.setProperty('--m296-space',val);}
+ function schedule(){if(!raf)raf=requestAnimationFrame(fit);}
+ new MutationObserver(schedule).observe(page,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});window.addEventListener('resize',schedule);window.visualViewport?.addEventListener('resize',schedule);if(window.ResizeObserver){const ro=new ResizeObserver(schedule);ro.observe(page);const nav=document.querySelector('.tabbar');if(nav)ro.observe(nav);}schedule();}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+})();
