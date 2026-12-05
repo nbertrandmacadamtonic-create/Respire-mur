@@ -13966,6 +13966,8 @@ body #exercises:has(#mur287-menu) #exerciseList .zone-title{
      neuro:'<text x="50" y="56" text-anchor="middle" fill="#f4fffb" font-weight="650" font-size="19">'+(data.avg===null?'—':escape(fmt(data.avg)))+'</text>',
      curve:'<path d="M31 65 Q40 42 49 52 T69 35" fill="none" stroke="'+color+'" stroke-width="2.6" stroke-linecap="round"/><circle cx="69" cy="35" r="3" fill="'+color+'"/>',
      zones:'<circle cx="50" cy="50" r="16" fill="none" stroke="#60a5fa" stroke-width="6"/><circle cx="50" cy="50" r="16" fill="none" stroke="#4ade80" stroke-width="6" stroke-dasharray="25.13 100.53" transform="rotate(-90 50 50)"/><circle cx="50" cy="50" r="16" fill="none" stroke="#fbbf24" stroke-width="6" stroke-dasharray="25.13 100.53" transform="rotate(0 50 50)"/><circle cx="50" cy="50" r="16" fill="none" stroke="#fb7185" stroke-width="6" stroke-dasharray="25.13 100.53" transform="rotate(90 50 50)"/>',
+     reminders:'<path d="M32 69V48H40V69 M46 69V34H54V69 M60 69V42H68V69" fill="none" stroke="'+color+'" stroke-width="4" stroke-linejoin="round"/>',
+     history:'<path d="M32 48a18 18 0 1 1 4 16M32 35v13h13M50 38v14l9 5" fill="none" stroke="'+color+'" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
      practices:'<path d="M29 50 H39 L45 36 L54 64 L61 50 H71" fill="none" stroke="'+color+'" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>'
    };
    return '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" fill="'+color+'" opacity=".055"/>'+dots+'<circle cx="50" cy="50" r="40" fill="none" stroke="'+color+'" stroke-opacity=".6" stroke-width=".65"/><circle cx="50" cy="50" r="24" fill="#092133" fill-opacity=".95"/>'+symbols[kind]+'</svg>';
@@ -13976,13 +13978,40 @@ body #exercises:has(#mur287-menu) #exerciseList .zone-title{
    return '<svg class="m318-donut" viewBox="0 0 200 200" role="img" aria-label="'+t('Répartition des tests par zone','Test distribution by zone')+'"><circle cx="100" cy="100" r="75" fill="none" stroke="#355062" stroke-width="14"/>'+arcs+'<text x="100" y="100" text-anchor="middle" fill="#f4fbff" font-size="34" font-weight="600">'+total+'</text><text x="100" y="121" text-anchor="middle" fill="#b7cdd8" font-size="11">'+t('TESTS','TESTS')+'</text></svg>';
  }
  function menu(data,z){
-   const items=[['neuro','NeuroFlex','NeuroFlex','Ma tendance','My trend',z?.color||'#83d7c8'],['curve','Évolution','Progress','Mes résultats','My results','#78c8ff'],['zones','Mes zones','My zones','Ma répartition','My distribution','#e6c078'],['practices','Mes pratiques','My practices','Mon activité','My activity','#c3a1ff']];
-   return '<div class="m318-menu">'+items.map(([k,fr,en,subFr,subEn,c])=>'<button type="button" class="m318-tile" data-view="'+k+'" style="--tile:'+c+'">'+emblem(k,data,c)+'<strong>'+t(fr,en)+'</strong><small>'+t(subFr,subEn)+'</small><span class="m318-chevron" aria-hidden="true">›</span></button>').join('')+'</div><button class="m318-history-link" type="button" data-view="history"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 13a11 11 0 1 1 1 10M5 5v8h8M16 9v8l5 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span><strong>'+t('Mon historique','My history')+'</strong><small>'+t('Retrouver mes tests et mes séances','Find my tests and sessions')+'</small></span><span aria-hidden="true">›</span></button>';
+   const items=[['neuro','NeuroFlex','NeuroFlex','Ma tendance','My trend',z?.color||'#83d7c8'],['curve','Évolution','Progress','Mes résultats','My results','#78c8ff'],['zones','Mes zones','My zones','Ma répartition','My distribution','#e6c078'],['practices','Mes pratiques','My practices','Mon activité','My activity','#c3a1ff'],['reminders','Suivi des rappels','Reminder tracking','Mes 4 thèmes','My 4 themes','#75ddcf'],['history','Historique','History','Tests et séances','Tests and sessions','#c0d0e1']];
+   return '<div class="m318-menu">'+items.map(([k,fr,en,subFr,subEn,c])=>'<button type="button" class="m318-tile" data-view="'+k+'" style="--tile:'+c+'">'+emblem(k,data,c)+'<strong>'+t(fr,en)+'</strong><small>'+t(subFr,subEn)+'</small><span class="m318-chevron" aria-hidden="true">›</span></button>').join('')+'</div>';
+ }
+ const reminderLabels=[['Énergie','Energy'],['Respiration','Breathing'],['Mental','Mind'],['Corps','Body']];
+ const reminderColors=['#73b7ee','#64c4da','#70cba8','#f2bd75','#ef8684'];
+ function reminderEvents(){
+   try{
+     const uid=window.MURCloud?.getUser?.()?.id||'guest';
+     const raw=JSON.parse(read('mur-daily-answer-events-v201:'+uid)||'[]');
+     if(!Array.isArray(raw))return [];
+     return raw.map(r=>({q:Number(r.question??r.question_index),v:Number(r.value??r.answer_value),ts:Number(r.timestamp)||Date.parse(r.answered_at||'')}))
+       .filter(r=>Number.isInteger(r.q)&&r.q>=0&&r.q<4&&Number.isInteger(r.v)&&r.v>=0&&r.v<=4&&Number.isFinite(r.ts)).sort((a,b)=>a.ts-b.ts);
+   }catch(_){return []}
+ }
+ function reminders(events,data){
+   const rows=events.filter(r=>r.ts>=data.start&&r.ts<=data.end);
+   const charts=reminderLabels.map(([fr,en],q)=>{
+     const list=rows.filter(r=>r.q===q).slice(-12),latest=list.at(-1);
+     const w=160,h=110,base=91,top=11,left=20,right=154;
+     const slot=(right-left)/Math.max(1,list.length),bw=Math.min(15,slot*.68);
+     let svg='<svg viewBox="0 0 '+w+' '+h+'" role="img" aria-label="'+escape(t(fr,en)+' · '+list.map(r=>date(r.ts,true)+': '+(r.v+1)+'/5').join('; '))+'">';
+     for(let n=1;n<=5;n++){const y=base-n*(base-top)/5;svg+='<line x1="'+left+'" x2="'+right+'" y1="'+y+'" y2="'+y+'" stroke="#b2d3e4" stroke-opacity=".17"/><text x="12" y="'+(y+3)+'" fill="#b8d0df" text-anchor="end" font-size="10">'+n+'</text>';}
+     svg+='<line x1="'+left+'" x2="'+right+'" y1="'+base+'" y2="'+base+'" stroke="#b2d3e4" stroke-opacity=".4"/>';
+     list.forEach((r,i)=>{const bh=(r.v+1)*(base-top)/5,x=left+(i+.5)*slot-bw/2;svg+='<rect x="'+x.toFixed(2)+'" y="'+(base-bh)+'" width="'+bw.toFixed(2)+'" height="'+bh+'" rx="2" fill="'+reminderColors[r.v]+'"><title>'+escape(date(r.ts,true)+' · '+(r.v+1)+'/5')+'</title></rect>';});
+     if(list.length){svg+='<text x="'+left+'" y="106" font-size="9" fill="#b8d0df">'+escape(date(list[0].ts))+'</text>';if(list.length>1)svg+='<text x="'+right+'" y="106" text-anchor="end" font-size="9" fill="#b8d0df">'+escape(date(latest.ts))+'</text>';}
+     svg+='</svg>';
+     return '<article class="m324-reminder"><header><strong>'+t(fr,en)+'</strong><b style="color:'+(latest?reminderColors[latest.v]:'#b8d0df')+'">'+(latest?(latest.v+1)+'/5':'—')+'</b></header>'+svg+'<small>'+(list.length?list.length+' '+t('dernière(s) réponse(s)','latest response(s)'):t('Aucune réponse','No responses'))+'</small></article>';
+   }).join('');
+   return '<section class="m317-card m324-reminders" data-section="reminders"><div class="m324-grid">'+charts+'</div><p class="m317-note">'+t('Réponses personnelles de 1 à 5 · 12 dernières par thème sur la période. Ni mesure physiologique ni diagnostic.','Personal responses from 1 to 5 · latest 12 per theme in the period. Not a physiological measurement or diagnosis.')+'</p></section>';
  }
  function render(force=false){
    const page=$('stats');if(!page||!page.classList.contains('active'))return;
    let root=$(rootId);
-   const raw=history(),data=aggregate(raw,period),signature=JSON.stringify([period,lang(),data.start,raw,all,limit,selected,view]);
+   const raw=history(),data=aggregate(raw,period),events=reminderEvents(),signature=JSON.stringify([period,lang(),data.start,raw,all,limit,selected,view,events]);
    if(!force&&root&&signature===lastSignature)return;
    if(!root){
      root=document.createElement('section');root.id=rootId;page.insertBefore(root,page.firstChild);page.classList.add('mur317-ready');
@@ -14014,8 +14043,9 @@ body #exercises:has(#mur287-menu) #exerciseList .zone-title{
    if(view==='menu'){
      const wrapper=document.createElement('div');wrapper.className='m318-home';wrapper.innerHTML=menu(data,z);root.append(wrapper);
    }else{
-     const titles={neuro:t('NeuroFlex','NeuroFlex'),curve:t('Évolution','Progress'),zones:t('Mes zones','My zones'),practices:t('Mes pratiques','My practices'),history:t('Mon historique','My history')};
+     const titles={neuro:t('NeuroFlex','NeuroFlex'),curve:t('Évolution','Progress'),zones:t('Mes zones','My zones'),practices:t('Mes pratiques','My practices'),history:t('Historique','History'),reminders:t('Suivi des rappels','Reminder tracking')};
      heading.innerHTML='<button type="button" class="m318-back" data-view="menu" aria-label="'+t('Retour à Mon évolution','Back to My progress')+'">‹ <span>'+t('Mon évolution','My progress')+'</span></button><div class="m317-kicker">'+t('MON PARCOURS','MY JOURNEY')+'</div><h2 tabindex="-1">'+titles[view]+'</h2>';
+     if(view==='reminders')root.insertAdjacentHTML('beforeend',reminders(events,data));
      if(view==='zones'){const bar=cards[2].querySelector('.m317-bar');if(bar)bar.remove();cards[2].querySelector('.m317-zones').insertAdjacentHTML('beforebegin',donut(data));}
      if(view==='practices'){
        const days=new Set(data.filtered.filter(r=>['breath','exercise'].includes(r.x.type)).map(r=>new Date(r.ts).toDateString())).size;
@@ -14023,7 +14053,7 @@ body #exercises:has(#mur287-menu) #exerciseList .zone-title{
      }
    }
    if(oldScroll!==undefined){const el=root.querySelector('.m317-chartscroll');if(el)el.scrollLeft=oldScroll;}
-   lastSignature=JSON.stringify([period,lang(),data.start,raw,all,limit,selected,view]);
+   lastSignature=JSON.stringify([period,lang(),data.start,raw,all,limit,selected,view,events]);
  }
  function schedule(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;render()})}
  function boot(){
@@ -14034,6 +14064,15 @@ body #exercises:has(#mur287-menu) #exerciseList .zone-title{
  #stats #mur-v317-evolution-panel{grid-template-columns:minmax(0,1fr)!important;max-width:620px;margin-inline:auto}
  #stats #mur-v317-evolution-panel > [hidden]{display:none!important}
  #stats #mur-v317-evolution-panel > *{grid-column:1/-1!important}
+ #stats.mur317-ready > #mur-daily-stats-v201{display:none!important}
+ #stats .m324-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #stats .m324-reminders{padding:8px!important}
+ #stats .m324-reminder{min-width:0;padding:8px 5px;border:1px solid #b2d3e42a;border-radius:16px;background:linear-gradient(145deg,#13354988,#081b2dbb)}
+ #stats .m324-reminder header{display:flex;justify-content:space-between;align-items:center;gap:3px;padding:0 3px}
+ #stats .m324-reminder header strong{font-size:clamp(11px,3.2vw,14px);color:#e8f9fd}
+ #stats .m324-reminder header b{font-size:13px;white-space:nowrap}
+ #stats .m324-reminder svg{display:block;width:100%;height:auto;max-height:120px}
+ #stats .m324-reminder small{display:block;text-align:center;font-size:10px;color:#b8d0df}
  #stats .m318-menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
  #stats #mur-v317-evolution-panel .m318-tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:163px;overflow:hidden;gap:4px;padding:12px 5px 10px!important;border:1px solid color-mix(in srgb,var(--tile) 36%,transparent)!important;border-radius:22px!important;background:radial-gradient(ellipse at 50% 22%,color-mix(in srgb,var(--tile) 12%,transparent),transparent 65%),linear-gradient(155deg,rgba(15,43,61,.68),rgba(4,16,30,.74))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 7px 24px rgba(0,0,0,.16)!important;color:var(--tile)!important;isolation:isolate}
  #stats .m318-tile svg{width:clamp(72px,23vw,108px);height:auto;filter:drop-shadow(0 0 9px color-mix(in srgb,var(--tile) 45%,transparent))}
