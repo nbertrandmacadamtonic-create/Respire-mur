@@ -13838,7 +13838,7 @@ body #exercises:has(#mur287-menu) #exerciseList .zone-title{
  function boot(){new MutationObserver(wake).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});wake();}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
-/* V317 — Mon évolution : tableau de bord à partir de l'historique réel.
+/* V318 — Menu premium : Mon évolution : tableau de bord à partir de l'historique réel.
    Ne modifie ni les enregistrements, ni le moteur NeuroFlex, ni Supabase. */
 ;(()=>{
  'use strict';
@@ -13861,7 +13861,7 @@ body #exercises:has(#mur287-menu) #exerciseList .zone-title{
  const date=(ts,withTime=false)=>new Date(ts).toLocaleString(locale(),withTime?{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}:{day:'2-digit',month:'short'});
  let period=read('mur317Period')||'week';
  if(!['day','week','month','year'].includes(period))period='week';
- let all=false,limit=8,selected=null,lastSignature='',queued=false;
+ let all=false,limit=8,selected=null,lastSignature='',queued=false,view='menu';
  const bounds=(p,now=new Date())=>{
    const a=new Date(now);a.setHours(0,0,0,0);
    if(p==='week')a.setDate(a.getDate()-(a.getDay()+6)%7);
@@ -13942,10 +13942,33 @@ body #exercises:has(#mur287-menu) #exerciseList .zone-title{
    const prev=points[points.indexOf(p)-1];
    return '<div class="m317-detail" style="--z:'+zone(p.s).color+'"><div><small>'+escape(date(p.ts,true))+'</small><strong>'+fmt(p.s)+' <span>· '+t('Zone ','Zone ')+zone(p.s)[lang()]+'</span></strong></div><div><small>'+t('Écart au test précédent de la période','Change from previous test in period')+'</small><strong>'+(prev?fmt(Math.round((p.s-prev.s)*10)/10):'—')+'</strong></div></div>';
  }
+ function emblem(kind,data,color){
+   let dots='';
+   for(let i=0;i<170;i++){
+     const y=1-2*(i+.5)/170,a=i*2.399963,r=Math.sqrt(1-y*y),depth=r*Math.sin(a);
+     dots+='<circle cx="'+(50+39*r*Math.cos(a)).toFixed(2)+'" cy="'+(50+39*y).toFixed(2)+'" r="'+(.48+(depth+1)*.30).toFixed(2)+'" fill="'+color+'" opacity="'+(.25+(depth+1)*.32).toFixed(2)+'"/>';
+   }
+   const symbols={
+     neuro:'<text x="50" y="56" text-anchor="middle" fill="#f4fffb" font-weight="650" font-size="19">'+(data.avg===null?'—':escape(fmt(data.avg)))+'</text>',
+     curve:'<path d="M31 65 Q40 42 49 52 T69 35" fill="none" stroke="'+color+'" stroke-width="2.6" stroke-linecap="round"/><circle cx="69" cy="35" r="3" fill="'+color+'"/>',
+     zones:'<circle cx="50" cy="50" r="16" fill="none" stroke="#60a5fa" stroke-width="6"/><circle cx="50" cy="50" r="16" fill="none" stroke="#4ade80" stroke-width="6" stroke-dasharray="25.13 100.53" transform="rotate(-90 50 50)"/><circle cx="50" cy="50" r="16" fill="none" stroke="#fbbf24" stroke-width="6" stroke-dasharray="25.13 100.53" transform="rotate(0 50 50)"/><circle cx="50" cy="50" r="16" fill="none" stroke="#fb7185" stroke-width="6" stroke-dasharray="25.13 100.53" transform="rotate(90 50 50)"/>',
+     practices:'<path d="M29 50 H39 L45 36 L54 64 L61 50 H71" fill="none" stroke="'+color+'" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>'
+   };
+   return '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" fill="'+color+'" opacity=".055"/>'+dots+'<circle cx="50" cy="50" r="40" fill="none" stroke="'+color+'" stroke-opacity=".6" stroke-width=".65"/><circle cx="50" cy="50" r="24" fill="#092133" fill-opacity=".95"/>'+symbols[kind]+'</svg>';
+ }
+ function donut(data){
+   let offset=0;const total=data.points.length;
+   const arcs=zones.map((z,i)=>{const n=total?data.count[i]*100/total:0;const arc='<circle cx="100" cy="100" r="75" pathLength="100" fill="none" stroke="'+z.color+'" stroke-width="14" stroke-dasharray="'+n+' '+(100-n)+'" stroke-dashoffset="'+(-offset)+'" transform="rotate(-90 100 100)"/>';offset+=n;return n?arc:''}).join('');
+   return '<svg class="m318-donut" viewBox="0 0 200 200" role="img" aria-label="'+t('Répartition des tests par zone','Test distribution by zone')+'"><circle cx="100" cy="100" r="75" fill="none" stroke="#355062" stroke-width="14"/>'+arcs+'<text x="100" y="100" text-anchor="middle" fill="#f4fbff" font-size="34" font-weight="600">'+total+'</text><text x="100" y="121" text-anchor="middle" fill="#b7cdd8" font-size="11">'+t('TESTS','TESTS')+'</text></svg>';
+ }
+ function menu(data,z){
+   const items=[['neuro','NeuroFlex','NeuroFlex','Ma tendance','My trend',z?.color||'#83d7c8'],['curve','Évolution','Progress','Mes résultats','My results','#78c8ff'],['zones','Mes zones','My zones','Ma répartition','My distribution','#e6c078'],['practices','Mes pratiques','My practices','Mon activité','My activity','#c3a1ff']];
+   return '<div class="m318-menu">'+items.map(([k,fr,en,subFr,subEn,c])=>'<button type="button" class="m318-tile" data-view="'+k+'" style="--tile:'+c+'">'+emblem(k,data,c)+'<strong>'+t(fr,en)+'</strong><small>'+t(subFr,subEn)+'</small><span class="m318-chevron" aria-hidden="true">›</span></button>').join('')+'</div><button class="m318-history-link" type="button" data-view="history"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 13a11 11 0 1 1 1 10M5 5v8h8M16 9v8l5 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span><strong>'+t('Mon historique','My history')+'</strong><small>'+t('Retrouver mes tests et mes séances','Find my tests and sessions')+'</small></span><span aria-hidden="true">›</span></button>';
+ }
  function render(force=false){
    const page=$('stats');if(!page||!page.classList.contains('active'))return;
    let root=$(rootId);
-   const raw=history(),data=aggregate(raw,period),signature=JSON.stringify([period,lang(),data.start,raw,all,limit,selected]);
+   const raw=history(),data=aggregate(raw,period),signature=JSON.stringify([period,lang(),data.start,raw,all,limit,selected,view]);
    if(!force&&root&&signature===lastSignature)return;
    if(!root){
      root=document.createElement('section');root.id=rootId;page.insertBefore(root,page.firstChild);page.classList.add('mur317-ready');
@@ -13971,8 +13994,22 @@ body #exercises:has(#mur287-menu) #exerciseList .zone-title{
      '<section class="m317-card"><div class="m317-section"><h3>'+t('Historique','History')+'</h3><button class="m317-link" type="button" data-all aria-pressed="'+all+'">'+(all?t('Cette période','This period'):t('Tout voir','View all'))+'</button></div><p class="m317-note">'+(all?t('Toutes les dates','All dates'):t('Période sélectionnée','Selected period'))+' · '+records.length+' '+t('entrée(s)','entry / entries')+'</p>'+
      (records.length?'<div class="m317-history">'+records.slice(0,limit).map(r=>{const s=score(r.x),c=s===null?'#9cb8c6':zone(s).color;return '<div class="m317-entry"><span class="m317-dot" style="background:'+c+'"></span><div><strong>'+escape(r.x.title||names[r.x.type]||t('Activité','Activity'))+'</strong><small>'+escape(Number.isFinite(r.ts)?date(r.ts,true):t('Date inconnue','Unknown date'))+(r.x.detail?' · '+escape(r.x.detail):'')+'</small></div>'+(s===null?'':'<strong style="color:'+c+'">'+fmt(s)+'</strong>')+'</div>'}).join('')+'</div>':'<p class="m317-empty">'+t('Aucune activité enregistrée.','No recorded activity.')+'</p>')+
      (records.length>limit?'<button class="m317-more" type="button" data-more>'+t('Afficher plus','Show more')+'</button>':'')+'</section>';
+   const cards=[...root.querySelectorAll(':scope > .m317-card')];
+   ['neuro','curve','zones','practices','history'].forEach((k,i)=>{cards[i].hidden=view!==k;cards[i].dataset.section=k;});
+   const heading=root.querySelector('.m317-head');
+   if(view==='menu'){
+     const wrapper=document.createElement('div');wrapper.className='m318-home';wrapper.innerHTML=menu(data,z);root.append(wrapper);
+   }else{
+     const titles={neuro:t('NeuroFlex','NeuroFlex'),curve:t('Évolution','Progress'),zones:t('Mes zones','My zones'),practices:t('Mes pratiques','My practices'),history:t('Mon historique','My history')};
+     heading.innerHTML='<button type="button" class="m318-back" data-view="menu" aria-label="'+t('Retour à Mon évolution','Back to My progress')+'">‹ <span>'+t('Mon évolution','My progress')+'</span></button><div class="m317-kicker">'+t('MON PARCOURS','MY JOURNEY')+'</div><h2 tabindex="-1">'+titles[view]+'</h2>';
+     if(view==='zones'){const bar=cards[2].querySelector('.m317-bar');if(bar)bar.remove();cards[2].querySelector('.m317-zones').insertAdjacentHTML('beforebegin',donut(data));}
+     if(view==='practices'){
+       const days=new Set(data.filtered.filter(r=>['breath','exercise'].includes(r.x.type)).map(r=>new Date(r.ts).toDateString())).size;
+       cards[3].insertAdjacentHTML('beforeend','<div class="m318-regular"><strong>'+days+'</strong><span>'+t('jour(s) de pratique sur la période','practice day(s) in this period')+'</span></div>');
+     }
+   }
    if(oldScroll!==undefined){const el=root.querySelector('.m317-chartscroll');if(el)el.scrollLeft=oldScroll;}
-   lastSignature=JSON.stringify([period,lang(),data.start,raw,all,limit,selected]);
+   lastSignature=JSON.stringify([period,lang(),data.start,raw,all,limit,selected,view]);
  }
  function schedule(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;render()})}
  function boot(){
@@ -13980,6 +14017,29 @@ body #exercises:has(#mur287-menu) #exerciseList .zone-title{
    if($(id))return;
    const style=document.createElement('style');style.id=id;
    style.textContent=`
+ #stats #mur-v317-evolution-panel{grid-template-columns:minmax(0,1fr)!important;max-width:620px;margin-inline:auto}
+ #stats #mur-v317-evolution-panel > [hidden]{display:none!important}
+ #stats #mur-v317-evolution-panel > *{grid-column:1/-1!important}
+ #stats .m318-menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ #stats #mur-v317-evolution-panel .m318-tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:163px;overflow:hidden;gap:4px;padding:12px 5px 10px!important;border:1px solid color-mix(in srgb,var(--tile) 36%,transparent)!important;border-radius:22px!important;background:radial-gradient(ellipse at 50% 22%,color-mix(in srgb,var(--tile) 12%,transparent),transparent 65%),linear-gradient(155deg,rgba(15,43,61,.68),rgba(4,16,30,.74))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 7px 24px rgba(0,0,0,.16)!important;color:var(--tile)!important;isolation:isolate}
+ #stats .m318-tile svg{width:clamp(72px,23vw,108px);height:auto;filter:drop-shadow(0 0 9px color-mix(in srgb,var(--tile) 45%,transparent))}
+ #stats .m318-tile strong{font-size:clamp(13px,3.5vw,17px);font-weight:650;line-height:1.25}
+ #stats .m318-tile small{color:#b3c9d6;font-size:10px;line-height:1.25}
+ #stats .m318-chevron{font-size:20px;line-height:1;opacity:.8}
+ #stats #mur-v317-evolution-panel .m318-history-link{display:flex;align-items:center;text-align:left;gap:12px;width:100%;margin-top:12px;padding:15px!important;border:1px solid rgba(167,218,230,.26)!important;border-radius:17px!important;background:linear-gradient(120deg,rgba(15,45,65,.65),rgba(6,20,35,.67))!important;color:#c6e0ec!important;box-shadow:none!important}
+ #stats .m318-history-link svg{width:27px;height:27px;flex:none}
+ #stats .m318-history-link>span:nth-child(2){flex:1;display:grid;gap:4px}
+ #stats .m318-history-link strong{font-size:14px;color:#f4fbff}
+ #stats .m318-history-link small{font-size:11px;color:#b3c9d6}
+ #stats #mur-v317-evolution-panel .m318-back{display:flex;align-items:center;gap:6px;margin:0 0 10px;padding:5px 8px!important;background:transparent!important;border:none!important;box-shadow:none!important;color:#bce6e3!important;font-size:24px;line-height:1}
+ #stats .m318-back span{font-size:12px}
+ #stats #mur-v317-evolution-panel .m317-card{background:linear-gradient(150deg,rgba(10,34,51,.37),rgba(3,18,32,.43));border-color:rgba(178,225,231,.15);box-shadow:none}
+ #stats .m317-orbwrap{width:250px!important;height:250px!important;max-width:100%}
+ #stats .m318-donut{display:block;width:min(230px,100%);margin:16px auto 20px;filter:drop-shadow(0 0 8px rgba(91,207,200,.17))}
+ #stats .m318-regular{display:flex;align-items:center;gap:14px;padding:16px 0 0;color:#b7d9df;font-size:12px}
+ #stats .m318-regular strong{font-size:28px;color:#c3a1ff}
+ #stats #mur-v317-evolution-panel button:focus-visible{outline:2px solid #b9f6ec!important;outline-offset:3px}
+ @media(min-width:700px){#stats #mur-v317-evolution-panel .m318-tile{min-height:205px}}
  #stats.mur317-ready > .stats-title-card,#stats.mur317-ready > #statsFold,#stats.mur317-ready > #neuroFold,#stats.mur317-ready > #historyFold{display:none!important}
  #stats #mur-v317-evolution-panel{display:grid;gap:13px;padding:2px 0 18px;color:#f4fbff;min-width:0;text-align:left}
  #stats #mur-v317-evolution-panel *{box-sizing:border-box}
@@ -14040,7 +14100,8 @@ body #exercises:has(#mur287-menu) #exerciseList .zone-title{
    document.head.appendChild(style);
    page.addEventListener('click',e=>{
      const root=$(rootId);if(!root?.contains(e.target))return;
-     const b=e.target.closest('[data-period],[data-point],[data-all],[data-more]');if(!b)return;
+     const b=e.target.closest('[data-view],[data-period],[data-point],[data-all],[data-more]');if(!b)return;
+     if(b.hasAttribute('data-view')){view=b.dataset.view;render(true);$(rootId)?.scrollIntoView({block:'start',behavior:'instant'});$(rootId)?.querySelector(view==='menu'?'[data-view="neuro"]':'h2')?.focus({preventScroll:true});return;}
      if(b.hasAttribute('data-period')){period=b.dataset.period;try{localStorage.setItem('mur317Period',period)}catch(_){} selected=null;all=false;limit=8;}
      else if(b.hasAttribute('data-point'))selected=b.dataset.point;
      else if(b.hasAttribute('data-all')){all=!all;limit=8;}
@@ -14051,14 +14112,14 @@ body #exercises:has(#mur287-menu) #exerciseList .zone-title{
      if(focus){const target=[...$(rootId).querySelectorAll(query)].find(el=>!value||(el.dataset.point||el.dataset.period)===value);target?.focus({preventScroll:true})}
    });
    page.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.hasAttribute('data-point')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
-   new MutationObserver(m=>{if(m.some(x=>x.type==='attributes'&&x.target===page||!$(rootId)?.contains(x.target)))schedule()}).observe(page,{attributes:true,attributeFilter:['class'],childList:true,subtree:true});
+   new MutationObserver(m=>{if(m.some(x=>x.type==='attributes'&&x.target===page)&&!page.classList.contains('active')){view='menu';lastSignature='';}if(m.some(x=>x.type==='attributes'&&x.target===page||!$(rootId)?.contains(x.target)))schedule()}).observe(page,{attributes:true,attributeFilter:['class'],childList:true,subtree:true});
    new MutationObserver(schedule).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
    window.addEventListener('storage',schedule);
    // Relecture légère uniquement pendant l'affichage (y compris après une synchro).
    setInterval(()=>{if(page.classList.contains('active'))schedule()},1200);
    if(typeof openStatsTrendPanel==='function'){
      const old=openStatsTrendPanel;
-     openStatsTrendPanel=function(){if(page.classList.contains('active')){render();$('mur317-curve')?.scrollIntoView({behavior:'smooth',block:'start'});try{openStatsTrendOnEntry=false}catch(_){}return}return old.apply(this,arguments)};
+     openStatsTrendPanel=function(){if(page.classList.contains('active')){view='curve';render();$('mur317-curve')?.scrollIntoView({behavior:'smooth',block:'start'});try{openStatsTrendOnEntry=false}catch(_){}return}return old.apply(this,arguments)};
    }
    schedule();
  }
