@@ -13653,3 +13653,33 @@ body #exercises:has(#mur287-menu) #exerciseList .zone-title{
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
+
+/* V312 — Statistiques : réutilisation du fond Aurore commun, sans toucher aux données. */
+;(()=>{
+ 'use strict';
+ const id='mur-v312-stats-aurore';
+ if(document.getElementById(id))return;
+ const source=document.getElementById('mur-v2441-home-aurora-inline');
+ const image=source?.textContent?.match(/url\('data:image\/webp;base64,[A-Za-z0-9+/=]+'\)/)?.[0];
+ if(!image)return;
+ const style=document.createElement('style');style.id=id;
+ style.textContent=`
+ html body main.app:has(#stats.page.active){
+   background-color:#061528!important;
+   background-image:linear-gradient(180deg,rgba(2,9,23,.09) 0%,rgba(2,9,23,.08) 45%,rgba(2,9,23,.18) 100%),${image}!important;
+   background-position:center center,center center!important;
+   background-size:cover,cover!important;
+   background-repeat:no-repeat,no-repeat!important;
+ }
+ html body main.app #stats.page.active{background:transparent!important;}
+ html body main.app #stats.page.active > section.card.stats-title-card{
+   background:transparent!important;box-shadow:none!important;border-color:transparent!important;
+   backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+ }
+ html body main.app #stats.page.active > section.card.fold{
+   background:linear-gradient(155deg,rgba(12,35,52,.65),rgba(7,22,39,.48))!important;
+   backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+ }
+ `;
+ document.head.appendChild(style);
+})();
