@@ -13683,3 +13683,46 @@ body #exercises:has(#mur287-menu) #exerciseList .zone-title{
  `;
  document.head.appendChild(style);
 })();
+
+/* V313 — Exercices : Aurore continue, visuel sans cadre, intentions sans doublon. */
+;(()=>{
+ 'use strict';
+ const id='mur-v313-exercise-aurore';
+ if(document.getElementById(id))return;
+ const source=document.getElementById('mur-v2441-home-aurora-inline');
+ const image=source?.textContent?.match(/url\('data:image\/webp;base64,[A-Za-z0-9+/=]+'\)/)?.[0];
+ const style=document.createElement('style');style.id=id;
+ style.textContent=(image?`
+ html body main.app:has(#exercises.page.active){
+   background-color:#061528!important;
+   background-image:linear-gradient(180deg,rgba(2,9,23,.09) 0%,rgba(2,9,23,.08) 45%,rgba(2,9,23,.18) 100%),${image}!important;
+   background-position:center center,center center!important;
+   background-size:cover,cover!important;
+   background-repeat:no-repeat,no-repeat!important;
+ }
+ `:'')+`
+ html body main.app #exercises.page.active{background:transparent!important;}
+ html body #exercises.page.active #exerciseDetail:not(.is-empty),
+ html body #exercises.page.active #exerciseDetail:not(.is-empty) > .mur-exsphere-stage:not(.mur-exsphere-zoom),
+ html body #exercises.page.active #exerciseDetail:not(.is-empty) > #visualWrap{
+   background:transparent!important;border:0!important;box-shadow:none!important;
+   backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+ }
+ html body #exercises.page.active #exerciseDetail:not(.is-empty) > .mur-exsphere-stage:not(.mur-exsphere-zoom){border-radius:0!important;}
+ html body #exercises.page.active #exerciseDetail:not(.is-empty) #visualAsset.exercise-free-image{border:0!important;}
+ /* Conserver les intentions en haut et le statut audio en bas. Ne pas supprimer
+    le texte source du DOM : V311 l'utilise notamment pour la traduction. */
+ html body #exercises.page.active #exerciseDetail.mur311-heading .exercise-free-caption strong,
+ html body #exercises.page.active #exerciseDetail.mur311-heading .mur-exsphere-caption{
+   display:none!important;visibility:hidden!important;
+ }
+ html body #exercises.page.active #exerciseDetail.mur311-heading .exercise-free-caption{
+   justify-content:center!important;gap:0!important;min-height:0!important;
+   padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;
+ }
+ html body #exercises.page.active #exerciseDetail.mur311-heading .exercise-free-caption #audioStatus{
+   margin:0!important;text-align:center!important;
+ }
+ `;
+ document.head.appendChild(style);
+})();
