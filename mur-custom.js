@@ -13177,3 +13177,18 @@ body #exercises.exercise-detail-open #exerciseDetail #visualAsset.exercise-free-
 #mur291-now-page .mur276-axis img{width:clamp(32px,10vw,58px);height:clamp(32px,10vw,58px);object-fit:contain;background:none!important;border:0!important;box-shadow:none!important;}
 #mur291-now-page .mur276-axis:nth-of-type(1){left:50%;top:10%;}#mur291-now-page .mur276-axis:nth-of-type(2){left:84%;top:50%;}#mur291-now-page .mur276-axis:nth-of-type(3){left:50%;top:90%;}#mur291-now-page .mur276-axis:nth-of-type(4){left:16%;top:50%;}
 `;document.head.appendChild(st);})();
+
+/* V292 — masquer les anciens accordéons, sans supprimer les données natives. */
+;(()=>{const id='mur-v292-no-legacy-exercise-menu';if(document.getElementById(id))return;const st=document.createElement('style');st.id=id;st.textContent=`
+body main.app #exercises.page:has(#mur287-menu) #exerciseList,
+body #exercises:has(#mur287-menu) #exerciseList{
+ display:none!important;visibility:hidden!important;pointer-events:none!important;
+ height:0!important;min-height:0!important;max-height:0!important;overflow:hidden!important;
+ padding:0!important;margin:0!important;border:0!important;gap:0!important;
+}
+body #exercises:has(#mur287-menu) #exerciseList > *,
+body #exercises:has(#mur287-menu) #exerciseList .zone-section,
+body #exercises:has(#mur287-menu) #exerciseList .zone-title{
+ display:none!important;visibility:hidden!important;pointer-events:none!important;
+}
+`;document.head.appendChild(st);})();
