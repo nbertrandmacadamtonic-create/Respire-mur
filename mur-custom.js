@@ -13606,3 +13606,50 @@ body #exercises:has(#mur287-menu) #exerciseList .zone-title{
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
+
+/* V311 — hiérarchie du titre des fiches, sans modification du moteur visuel. */
+;(()=>{
+ 'use strict';
+ const css=document.createElement('style');css.id='mur-v311-exercise-title';css.textContent=`
+ body #exercises.active.exercise-detail-open #exerciseDetail > h2,
+ body #exercises.active.mur309-detail #exerciseDetail > h2{
+  font-size:clamp(23px,3.8vw,32px)!important;font-weight:850!important;letter-spacing:-.035em!important;line-height:1.12!important;
+  color:#fff!important;text-align:center!important;margin:2px auto 0!important;padding:0 6px!important;flex:none!important;order:0!important;
+  background:transparent!important;border:0!important;box-shadow:none!important;
+ }
+ body #exercises.active #exerciseDetail.mur311-heading > .exercise-zone-line{display:none!important;}
+ body #exercises.active #exerciseDetail > .mur311-subtitle{
+  display:block!important;order:1!important;flex:none!important;width:100%!important;max-width:440px!important;
+  color:var(--mur311-tone,#9be7ce)!important;font-size:clamp(11px,2.7vw,14px)!important;font-weight:650!important;
+  line-height:1.25!important;text-align:center!important;margin:1px auto 4px!important;padding:0 6px!important;
+  background:transparent!important;border:0!important;box-shadow:none!important;
+ }
+ body #exercises.active #exerciseDetail > .mur311-subtitle::after{
+  content:'';display:block;width:76px;height:2px;border-radius:4px;margin:6px auto 0;
+  background:linear-gradient(90deg,transparent,var(--mur311-tone,#9be7ce),transparent);box-shadow:0 0 7px var(--mur311-tone,#9be7ce);
+ }
+ @media(max-height:650px){body #exercises.active.exercise-detail-open #exerciseDetail > h2,body #exercises.active.mur309-detail #exerciseDetail > h2{font-size:23px!important;}body #exercises.active #exerciseDetail > .mur311-subtitle{margin-bottom:1px!important;}body #exercises.active #exerciseDetail > .mur311-subtitle::after{margin-top:3px;}}
+ `;document.head.append(css);
+ const tones={rouge:'#ff8a80',orange:'#ffc078',vert:'#80e5b3',bleu:'#82c8ff'};
+ const captions={pause:'Souffler · Ralentir · Apaiser',double:"Relancer l’air · Déverrouiller · Souffler",merle:'Écouter · Respirer · Se reconnecter',ancrage:'Sentir ses appuis · Stabiliser · Revenir ici',vagues:'Écouter · Ralentir · Se laisser porter',fil:'Suivre · Respirer · Apaiser',regard:'Ouvrir · Élargir · Relâcher',mains:'Toucher · Calmer · Sécuriser',foret:'Marcher assis · Écouter · Respirer',lac:'Stabiliser · Poser · Laisser revenir',balancier:'Osciller · Relâcher · Retrouver l’axe',presence:'Sentir · Habiter · Revenir ici',bell:'Réveiller · Éclaircir · Remettre de l’énergie',lumiere:'Éclairer · Activer · Commencer',etincelle:'Relancer · Réveiller · Allumer',elan:'Se redresser · Activer · Repartir'};
+ function boot(){
+  const page=document.getElementById('exercises');if(!page)return;let raf=0;
+  function sync(){raf=0;const d=document.getElementById('exerciseDetail'),key=window.currentExerciseKey;if(!d||!key||d.classList.contains('is-empty'))return;
+   const title=d.querySelector(':scope > h2');if(!title)return;
+   let e;try{e=typeof EXERCISES!=='undefined'?EXERCISES[key]:null;}catch(_){}
+   const zone=e?.zone||d.querySelector('.exercise-zone-line .badge')?.textContent.trim().toLowerCase();
+   const original=d.querySelector('.exercise-free-caption strong')?.textContent.trim()||e?.caption||'';
+   const en=/^en(?:-|$)/i.test(document.documentElement.lang||'');
+   const caption=en?original.replace(/\s+-\s+/g,' · '):(captions[key]||original.replace(/\s+-\s+/g,' · '));
+   if(!caption)return;
+   let sub=d.querySelector(':scope > .mur311-subtitle');if(!sub){sub=document.createElement('p');sub.className='mur311-subtitle';title.after(sub);}
+   if(sub.textContent!==caption)sub.textContent=caption;
+   const tone=tones[zone]||'#9be7ce';if(sub.style.getPropertyValue('--mur311-tone')!==tone)sub.style.setProperty('--mur311-tone',tone);
+   d.classList.add('mur311-heading');
+  }
+  function schedule(){if(!raf)raf=requestAnimationFrame(sync);}
+  new MutationObserver(schedule).observe(page,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class']});
+  new MutationObserver(schedule).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});schedule();
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+})();
