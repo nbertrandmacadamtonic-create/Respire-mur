@@ -13431,3 +13431,39 @@ body #exercises:has(#mur287-menu) #exerciseList .zone-title{
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
+
+/* V305 — Exercices : retour unique, hors illustrations et cartouches. */
+;(()=>{
+ 'use strict';
+ const css=document.createElement('style');css.id='mur-v305-exercise-back';css.textContent=`
+ #exercises.active > .mur305-back-row{display:flex!important;align-items:center!important;justify-content:flex-start!important;position:relative!important;inset:auto!important;flex:none!important;width:100%!important;min-height:36px!important;margin:0 0 3px!important;padding:0 4px!important;box-sizing:border-box!important;background:transparent!important;border:0!important;box-shadow:none!important;}
+ #exercises > section.card .status > button[onclick="closeExercise()"],#exercises #exerciseDetail .exercise-image-close,#exercises #mur287-menu .mur287-back,#exercises #exerciseDetail .actions button[onclick="closeExercise()"]{display:none!important;visibility:hidden!important;pointer-events:none!important;}
+ #mur287-menu .mur287-head{grid-template-columns:minmax(0,1fr)!important;}
+ #mur287-menu .mur287-head > span:last-child{display:none!important;}
+ #exercises .mur305-back,#exerciseCardModal .exercise-card-modal-close,#mur-why-popup-v176 .mur-why-v176-close{position:relative!important;inset:auto!important;transform:none!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:none!important;width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;margin:0!important;padding:0!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;backdrop-filter:none!important;color:#effaff!important;font-size:0!important;line-height:1!important;cursor:pointer!important;}
+ #exercises .mur305-back::before,#exerciseCardModal .exercise-card-modal-close::before,#mur-why-popup-v176 .mur-why-v176-close::before{content:'←'!important;display:block!important;position:static!important;transform:none!important;font:500 24px/1 system-ui,sans-serif!important;color:currentColor!important;background:none!important;}
+ #exercises .mur305-back::after,#exerciseCardModal .exercise-card-modal-close::after,#mur-why-popup-v176 .mur-why-v176-close::after{content:none!important;}
+ #exerciseCardModal .exercise-card-modal-close{align-self:flex-start!important;margin-bottom:4px!important;}
+ #exerciseCardModal .paniflex-flip-card{max-width: min(82vw,360px,calc((100dvh - 220px) * .75))!important;}
+ #mur-why-popup-v176:not([hidden]){flex-direction:column!important;gap:4px!important;}
+ #mur-why-popup-v176 .mur305-modal-back-row{display:flex!important;justify-content:flex-start!important;width:min(100%,440px)!important;flex:none!important;}
+ #mur-why-popup-v176 .mur-why-v176-card{max-height:min(calc(100dvh - 100px),650px)!important;}
+ #mur-why-popup-v176 .mur-why-v176-bottom{display:none!important;}
+ `;document.head.append(css);
+ const $=id=>document.getElementById(id);
+ function label(b){const s=/^en/i.test(document.documentElement.lang||'')?'Back':'Retour';if(b.getAttribute('aria-label')!==s)b.setAttribute('aria-label',s);if(b.title!==s)b.title=s;}
+ function boot(){const page=$('exercises');if(!page)return;
+  const row=document.createElement('div');row.className='mur305-back-row';const back=document.createElement('button');back.type='button';back.className='mur305-back';back.textContent='←';label(back);row.append(back);page.prepend(row);
+  back.addEventListener('click',()=>{
+   if(page.classList.contains('exercise-detail-open')||page.classList.contains('exercise-immersive')){window.closeExercise?.();return;}
+   const family=$('mur287-menu')?.querySelector('.mur287-back');if(family){family.click();return;}
+   const original=page.querySelector('section.card .status > button[onclick="closeExercise()"]');if(original){original.click();return;}
+   window.showPage?.('home');
+  });
+  let queued=false;function sync(){queued=false;label(back);const collection=$('exerciseCardModal')?.querySelector('.exercise-card-modal-close');if(collection)label(collection);
+   const why=$('mur-why-popup-v176');const old=why?.querySelector('.mur-why-v176-close');if(old){label(old);if(!old.closest('.mur305-modal-back-row')){const bar=document.createElement('div');bar.className='mur305-modal-back-row';why.prepend(bar);bar.append(old);why.setAttribute('role','dialog');why.setAttribute('aria-modal','true');why.setAttribute('aria-labelledby','mur-why-v176-heading');const card=why.querySelector('.mur-why-v176-card');card?.removeAttribute('role');card?.removeAttribute('aria-modal');}}}
+  function schedule(){if(!queued){queued=true;requestAnimationFrame(sync);}}
+  new MutationObserver(schedule).observe(document.body,{subtree:true,childList:true});new MutationObserver(schedule).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});sync();
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+})();
