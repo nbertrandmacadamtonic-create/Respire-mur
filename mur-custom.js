@@ -13781,3 +13781,60 @@ body #exercises:has(#mur287-menu) #exerciseList .zone-title{
  function boot(){move();const main=document.querySelector('main.app')||document.body;if(main)new MutationObserver(move).observe(main,{childList:true,subtree:true});}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
+/* V316 — Aurore pendant la métamorphose et la séance, sans modifier le moteur de particules. */
+;(()=>{
+ 'use strict';
+ const id='mur-v316-sphere-aurore';
+ if(document.getElementById(id))return;
+ const source=document.getElementById('mur-v2441-home-aurora-inline');
+ const image=source?.textContent?.match(/url\('data:image\/webp;base64,[A-Za-z0-9+/=]+'\)/)?.[0];
+ if(!image)return;
+ const style=document.createElement('style');style.id=id;
+ style.textContent=`
+ html body main.app:has(#exercises.page.active){
+   background-image:linear-gradient(180deg,rgba(2,9,23,var(--mur316-top,.09)),rgba(2,9,23,var(--mur316-middle,.08)) 45%,rgba(2,9,23,var(--mur316-bottom,.18))),${image}!important;
+ }
+ html body.mur-exsphere-fullscreen > .mur-exsphere-fs-overlay,
+ html body.mur-exsphere-fullscreen > .mur-exsphere-stage.mur-exsphere-zoom,
+ html body.mur-exsphere-fullscreen > .mur-exsphere-fs-scrim{
+   background-color:#061528!important;
+   background-image:linear-gradient(180deg,rgba(2,9,23,var(--mur316-top,.09)),rgba(2,9,23,var(--mur316-middle,.08)) 45%,rgba(2,9,23,var(--mur316-bottom,.18))),${image}!important;
+   background-size:cover,cover!important;background-position:center,center!important;
+   background-repeat:no-repeat!important;background-attachment:fixed,fixed!important;
+   border:0!important;box-shadow:none!important;
+ }
+ html body.mur-exsphere-fullscreen > .mur-exsphere-fs-overlay > .mur-exsphere-fs-image,
+ html body.mur-exsphere-fullscreen > .mur-exsphere-fs-overlay > .mur-exsphere-fs-canvas,
+ html body.mur-exsphere-fullscreen > .mur-exsphere-stage.mur-exsphere-zoom > #visualAsset,
+ html body.mur-exsphere-fullscreen > .mur-exsphere-stage.mur-exsphere-zoom > canvas{
+   background:transparent!important;border:0!important;box-shadow:none!important;outline:0!important;
+ }
+ `;
+ document.head.appendChild(style);
+ let frame=0,previousMain=null,previousHost=null;
+ function shade(host,opacity){
+   if(!host)return;
+   const n=Number.parseFloat(opacity),m=Number.isFinite(n)?Math.max(0,Math.min(1,1-n)):0;
+   for(const [key,value] of [['top',.09+.19*m],['middle',.08+.20*m],['bottom',.18+.16*m]]){
+     const name='--mur316-'+key,v=value.toFixed(3);
+     if(host.style.getPropertyValue(name)!==v)host.style.setProperty(name,v);
+   }
+ }
+ function clear(host){if(host)for(const key of ['top','middle','bottom'])host.style.removeProperty('--mur316-'+key);}
+ function tick(){
+   frame=0;
+   const main=document.querySelector('main.app');
+   const page=document.querySelector('#exercises.page.active');
+   const host=document.querySelector('body > .mur-exsphere-fs-overlay, body > .mur-exsphere-stage.mur-exsphere-zoom');
+   const inline=page?.querySelector('#exerciseDetail .mur-exsphere-stage #visualAsset');
+   if(previousHost&&previousHost!==host)clear(previousHost);
+   if(previousMain&&(!page||previousMain!==main))clear(previousMain);
+   if(page&&main)shade(main,host?'1':inline?.style.opacity);
+   if(host)shade(host,host.querySelector('.mur-exsphere-fs-image,#visualAsset')?.style.opacity);
+   previousMain=page?main:null;previousHost=host;
+   if(host||inline)frame=requestAnimationFrame(tick);
+ }
+ function wake(){if(!frame)frame=requestAnimationFrame(tick);}
+ function boot(){new MutationObserver(wake).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});wake();}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+})();
