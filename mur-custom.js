@@ -13748,3 +13748,36 @@ body #exercises:has(#mur287-menu) #exerciseList .zone-title{
  `;
  document.head.appendChild(style);
 })();
+
+/* V315 — Déplacer la sauvegarde manuelle dans Réglages, sans modifier ses fonctions. */
+;(()=>{
+ 'use strict';
+ const id='mur-v315-backup-settings';
+ if(document.getElementById(id))return;
+ const style=document.createElement('style');style.id=id;
+ style.textContent=`
+ #stats #backupFold{display:none!important;}
+ #settings #backupFold{margin-top:12px;}
+ #settings #backupFold>.fold-head{width:100%;text-align:left;}
+ #settings #backupFold:not(.open)>.fold-body{display:none!important;}
+ #settings #backupFold.open>.fold-body{display:block!important;}
+ `;
+ document.head.appendChild(style);
+ function move(){
+   const settings=document.getElementById('settings');
+   const fold=document.getElementById('backupFold');
+   if(!settings||!fold)return;
+   if(fold.parentElement!==settings){
+     settings.appendChild(fold);
+     fold.classList.remove('open');
+     const box=fold.querySelector('#backupBox');if(box)box.style.display='none';
+   }
+   const label=fold.querySelector('.fold-head>span:first-child');
+   if(label&&label.textContent!=='Mes données')label.textContent='Mes données';
+   const help=fold.querySelector('.fold-body .help');
+   const msg='Exportez une copie locale de vos données ou importez une ancienne sauvegarde. La synchronisation du compte reste automatique lorsqu’elle est disponible.';
+   if(help&&help.textContent!==msg)help.textContent=msg;
+ }
+ function boot(){move();const main=document.querySelector('main.app')||document.body;if(main)new MutationObserver(move).observe(main,{childList:true,subtree:true});}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+})();
