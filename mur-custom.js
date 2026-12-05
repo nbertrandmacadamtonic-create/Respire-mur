@@ -1961,7 +1961,7 @@ return b;
 });
 document.body.appendChild(layer);
 let open = false, progress = 0, from = 0, to = 0, start = 0, duration = OPEN_MS, raf = 0, prev = 0;
-let originalSnapshot = null, startPositions = {};
+let originalSnapshot = null, startPositions = {}, captureTime = 0, capturedAngle = 0;
 function captureOriginalSphere() {
 const original = circle.querySelector('canvas.mur-v240-sphere-canvas') || circle.querySelector('canvas.mur-home-2400-canvas');
 if (!original || !original.width || !original.height) {
@@ -1975,9 +1975,12 @@ copy.getContext('2d')?.drawImage(original, 0, 0);
 originalSnapshot = copy;
 const rect = original.getBoundingClientRect();
 startPositions = {};
-const nodes = window.MUR_HOME_RESPIRATION_V240?.getNodes?.() || [];
+captureTime = performance.now();
+const nativeRenderer = window.MUR_HOME_RESPIRATION_V240;
+capturedAngle = nativeRenderer?.getAngle?.() || 0;
+const nodes = nativeRenderer?.getVisualNodes?.() || [];
 for (const node of nodes) {
-startPositions[node.key] = [rect.left + node.x, rect.top + node.y, Math.max(7, node.r / 1.85)];
+startPositions[node.key] = [rect.left + node.x, rect.top + node.y, node.r, node.depth, node.spin];
 }
 }
 const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -2045,87 +2048,29 @@ catch (_) { }
 return homeColor();
 })();
 const p = Math.max(0, Math.min(1, progress));
-// V300: les noyaux quittent leurs positions réelles; le globe se disperse indépendamment.
+// V302: reuse the exact native V240 renderer for the moving spheres.
 const assembly = ease(p / .72);
-const snapshotAlpha = 1 - ease(p / .22);
-const cloudAlpha = ease(p / .18);
 const dissolve = ease((p - .38) / .40);
-const TAU2 = Math.PI * 2;
-const dots = [];
-const miniSpin = time * .00033;
-const centers = GROUPS.map((g,i)=>{
-  const src = startPositions[g.key] || [cx,cy,baseR*.11];
-  const dest = coords[i];
-  const bend = Math.sin(Math.PI*assembly) * (i===0?0:12);
-  return [mix(src[0],dest[0],assembly)+bend, mix(src[1],dest[1],assembly)-bend, mix(src[2],i===0?centerRadius:radius,assembly)];
+const nativeRenderer = window.MUR_HOME_RESPIRATION_V240;
+const elapsed = Math.max(0, time - captureTime) / 1000;
+const nodes = GROUPS.map((g,i)=>{
+ const src = startPositions[g.key] || [cx,cy,baseR*.11, .5, i*1.7];
+ const dest=coords[i], bend=Math.sin(Math.PI*assembly)*(i===0?0:12);
+ return {x:mix(src[0],dest[0],assembly)+bend,y:mix(src[1],dest[1],assembly)-bend,
+ r:mix(src[2],(i===0?centerRadius:radius)/1.30,assembly),
+ depth:mix(src[3],.75,assembly),spin:src[4]+elapsed*(.41+i*.035),color:g.rgb};
 });
-for (let i=0;i<morphPoints.length;i++) {
-  const pt=morphPoints[i], g=GROUPS[pt.g], c=centers[pt.g];
-  const phi=miniSpin*(1+pt.g*.09)+pt.g*1.45;
-  const co=Math.cos(phi),si=Math.sin(phi);
-  const tx=pt.tx*co-pt.tz*si,tz=pt.tx*si+pt.tz*co;
-  const ty=pt.ty*Math.cos(.32)-tz*Math.sin(.32),td=pt.ty*Math.sin(.32)+tz*Math.cos(.32);
-  const d=(td+1)*.5, k=2.8/(2.8-td*.28);
-  const rgb=g.rgb.map(v=>Math.round(v+(255-v)*.28*d));
-  dots.push({x:c[0]+tx*c[2]*.82*k,y:c[1]+ty*c[2]*.82*k,z:td,r:.45+.72*d,alpha:cloudAlpha*(.25+.72*d),rgb});
-}
-// Flux de points derrière chaque noyau, jamais de traits continus.
-const trailStrength=Math.sin(Math.PI*assembly)*cloudAlpha;
+// Discrete colored particles follow the original cores, without replacing them.
+ctx.save();ctx.globalCompositeOperation='lighter';
 for(let g=0;g<GROUPS.length;g++){
-  const src=startPositions[GROUPS[g].key]||[cx,cy,baseR*.11], dest=coords[g];
-  for(let j=0;j<90;j++){
-    const u=assembly*(1-(j+1)/100), a=j*GOLD+g, spread=3+9*(1-j/90);
-    const bend=Math.sin(Math.PI*u)*(g===0?0:12);
-    dots.push({x:mix(src[0],dest[0],u)+bend+Math.cos(a)*spread,y:mix(src[1],dest[1],u)-bend+Math.sin(a)*spread,z:0,r:.45+(j%5)*.11,alpha:trailStrength*(1-j/90)*.66,rgb:GROUPS[g].rgb});
-  }
-}
-// Enveloppe indépendante: 1 800 points fins s'écartent et s'effacent.
-const spin=time*.00016, co=Math.cos(spin),si=Math.sin(spin);
-for(let i=0;i<1800;i++){
-  const y=1-2*(i+.5)/1800, a=i*GOLD, rr=Math.sqrt(1-y*y), x=rr*Math.cos(a), z=rr*Math.sin(a);
-  const xx=x*co-z*si, zz=x*si+z*co, depth=(zz+1)*.5;
-  const seed=((i*67)%1009)/1009, k=2.8/(2.8-zz*.28);
-  const expansion=1+dissolve*(.55+seed*1.15);
-  const fade=1-ease((dissolve-.15-seed*.18)/.67);
-  const alpha=cloudAlpha*fade*(.10+.32*depth);
-  if(alpha>.003) dots.push({x:cx+xx*baseR*k*expansion,y:cy+y*baseR*k*expansion,z:zz,r:.32+.54*depth,alpha,rgb:color});
-}
-// Quelques points résiduels très discrets après le déploiement.
-for(let i=0;i<55;i++){
- const a=i*GOLD+time*.000025, r=baseR*(1.12+((i*37)%101)/100*.8);
- dots.push({x:cx+Math.cos(a)*r,y:cy+Math.sin(a)*r,z:-1,r:.45+(i%3)*.14,alpha:dissolve*(.035+.08*(.5+.5*Math.sin(time*.001+i))),rgb:color});
-}
-if (originalSnapshot && snapshotAlpha > .002) {
-const original = circle.querySelector('canvas.mur-v240-sphere-canvas') || circle.querySelector('canvas.mur-home-2400-canvas');
-const r = original?.getBoundingClientRect() || rect;
-ctx.save();
-ctx.globalAlpha = snapshotAlpha;
-ctx.drawImage(originalSnapshot, r.left, r.top, r.width, r.height);
-ctx.restore();
-}
-dots.sort((a, b) => a.z - b.z);
-ctx.save();
-ctx.globalCompositeOperation = 'lighter';
-for (const dot of dots) {
-ctx.globalAlpha = dot.alpha;
-ctx.fillStyle = `rgb(${dot.rgb.join(',')})`;
-ctx.beginPath();
-ctx.arc(dot.x, dot.y, dot.r, 0, TAU2);
-ctx.fill();
-}
-ctx.restore();
-if (assembly > .65) {
-const haloStrength = ease((assembly - .65) / .35) * .20;
-for (let i = 0; i < GROUPS.length; i++) {
-const [x, y] = coords[i], r = i === 0 ? centerRadius : radius, g = GROUPS[i];
-const halo = ctx.createRadialGradient(x, y, r * .15, x, y, r * 1.12);
-halo.addColorStop(0, `rgba(${g.rgb.join(',')},${haloStrength})`);
-halo.addColorStop(1, `rgba(${g.rgb.join(',')},0)`);
-ctx.fillStyle = halo;
-ctx.beginPath();
-ctx.arc(x, y, r * 1.12, 0, TAU2);
-ctx.fill();
-}
+ const src=startPositions[GROUPS[g].key]||[cx,cy],dest=coords[g];
+ for(let j=0;j<90;j++){const u=assembly*(1-(j+1)/100),a=j*GOLD+g,spread=3+9*(1-j/90),bend=Math.sin(Math.PI*u)*(g===0?0:12);
+ ctx.globalAlpha=Math.sin(Math.PI*assembly)*(1-j/90)*.55;ctx.fillStyle=`rgb(${GROUPS[g].rgb.join(',')})`;ctx.beginPath();ctx.arc(mix(src[0],dest[0],u)+bend+Math.cos(a)*spread,mix(src[1],dest[1],u)-bend+Math.sin(a)*spread,.45+(j%5)*.11,0,TAU);ctx.fill();}
+}ctx.restore();
+if(nativeRenderer?.paintFlux){
+ nativeRenderer.paintFlux(ctx,{cx,cy,size:Math.min(rect.width,rect.height),color,spin:capturedAngle+elapsed*.16,dissolve,assembly,nodes});
+}else if(originalSnapshot){
+ ctx.globalAlpha=1-dissolve;ctx.drawImage(originalSnapshot,rect.left,rect.top,rect.width,rect.height);ctx.globalAlpha=1;
 }
 buttons.forEach((b, i) => {
 const show = progress > .76;
@@ -12150,7 +12095,7 @@ const shade = (a, k) => a.map(v => clamp(v * (1 - k)));
 const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
 const disabledMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
 let angle = 0, previous = 0, raf = 0;
-let home, circle, card, canvas, ctx, hits = [];
+let home, circle, card, canvas, ctx, hits = [], visualNodes = [];
 function neuroColor() {
 try {
 const resolved = window.MUR_TREND_COLOR_V234?.resolve();
@@ -12273,6 +12218,7 @@ return { ...it, x, y, depth, r: R * (.093 + depth * .022), spin: angle * (.41 + 
 }).sort((a, b) => a.depth - b.depth);
 for (const b of nodes)
 miniSphere(b);
+visualNodes = nodes;
 hits = nodes.map(b => ({ x: b.x, y: b.y, r: Math.max(18, b.r * 1.85), key: b.key }));
 }
 function nativeOpen(event) {
@@ -12377,7 +12323,30 @@ nativeOpen(event);
 raf = requestAnimationFrame(draw);
 window.addEventListener('pagehide', () => cancelAnimationFrame(raf), { once: true });
 }
-window.MUR_HOME_RESPIRATION_V240 = { version: VERSION, mainPoints: COUNT, miniPoints: MINI_COUNT, modules: ITEMS.map(x => x.key), source: 'Respiration V239/V155', nav: 'native', getNodes: () => hits.map(h => ({ ...h })) };
+// V302: native V240 materials, reused without modifying the closed dashboard.
+const fluxExtra=Array.from({length:1520},(_,i)=>{const y=1-2*(i+.5)/1520,a=(i+COUNT)*GOLD,r=Math.sqrt(1-y*y);return {x:r*Math.cos(a),y,z:r*Math.sin(a),seed:(i%17)/17};});
+function paintFlux(target,o){
+ const saved=ctx;ctx=target;ctx.save();
+ try{
+ const {cx,cy,size,color,spin,dissolve,assembly,nodes}=o,R=size*.45;
+ if(dissolve<=0){sphere(cx,cy,size,color,spin);}
+ else if(dissolve<1){
+ const near=tint(color,.48),far=shade(color,.10);
+ const bg=ctx.createRadialGradient(cx,cy,size*.02,cx,cy,size*.50);
+ bg.addColorStop(0,rgba(color,.15*(1-dissolve)));bg.addColorStop(.52,rgba(color,.04*(1-dissolve)));bg.addColorStop(1,rgba(color,0));ctx.fillStyle=bg;ctx.fillRect(cx-size*.5,cy-size*.5,size,size);
+ ctx.globalCompositeOperation='lighter';
+ const drawPoints=(points,extra)=>{for(const p of project(points,spin,.15)){
+ const k=2.8/(2.8-p.z*.28),d=(p.z+1)*.5,spread=1+dissolve*(.55+p.seed*1.15);
+ const alpha=(.24+d*.72)*(1-dissolve)*(extra?Math.sin(Math.PI*dissolve)*.55:1);
+ ctx.globalAlpha=alpha;ctx.fillStyle=`rgb(${far.map((v,i)=>Math.round(v+(near[i]-v)*d)).join(',')})`;
+ ctx.beginPath();ctx.arc(cx+p.x*R*k*spread,cy+p.y*R*k*spread,(.80+d*.72+p.seed*.18)*(extra ? .55 : 1-.45*dissolve),0,TAU);ctx.fill();}};
+ drawPoints(POINTS,false);drawPoints(fluxExtra,true);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
+ }
+ if(dissolve<1){ctx.save();ctx.strokeStyle=rgba(color,.105*(1-dissolve)*(1-assembly));ctx.lineWidth=.55;ctx.beginPath();ctx.ellipse(cx,cy,R*.61,R*.37,-.16,0,TAU);ctx.stroke();ctx.restore();}
+ for(const n of [...nodes].sort((a,b)=>a.depth-b.depth))miniSphere(n);
+ }finally{ctx.restore();ctx=saved;}
+}
+window.MUR_HOME_RESPIRATION_V240 = { version: VERSION, mainPoints: COUNT, miniPoints: MINI_COUNT, modules: ITEMS.map(x => x.key), source: 'Respiration V239/V155', nav: 'native', getNodes: () => hits.map(h => ({ ...h })), getVisualNodes: () => visualNodes.map(h=>({...h})), getAngle:()=>angle*.16, paintFlux };
 if (document.readyState === 'loading')
 document.addEventListener('DOMContentLoaded', install, { once: true });
 else
