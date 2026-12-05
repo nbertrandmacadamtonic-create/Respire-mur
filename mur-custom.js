@@ -3521,7 +3521,6 @@ img.src = 'images/kis/' + current.key + '-' + side + '.png';
 img.alt = (side === 'recto' ? 'Recto' : 'Verso') + ' de ' + current.name;
 modal.querySelector('.mur-v97-title').textContent = current.name;
 modal.querySelector('.mur-v97-flip').textContent = side === 'recto' ? 'Voir le verso' : 'Voir le recto';
-let scale=modal.querySelector('.mur299-kis-scale');if(!scale){scale=document.createElement('div');scale.className='mur299-kis-scale';scale.innerHTML='<div class="mur299-kis-caption">Votre position sur l’axe ki.S</div><div class="mur299-kis-track"><i></i></div><div class="mur299-kis-labels"><span>Posé</span><span>Funambule</span><span>Fonceur</span></div>';modal.querySelector('.mur-v97-footer').before(scale);}scale.hidden=side!=='verso'||!Number.isFinite(current.score);if(!scale.hidden){const left=Math.max(5,Math.min(95,(15-current.score)/30*100));scale.querySelector('i').style.left=left+'%';scale.setAttribute('aria-label','Position sur l’axe ki.S : '+current.name);}
 }
 function open() {
 const k = read();
@@ -13418,13 +13417,17 @@ body #exercises:has(#mur287-menu) #exerciseList .zone-title{
 #mur297-synth .mur299-track{position:relative;height:7px;border-radius:5px;background:#a5c9e224;overflow:hidden;}
 #mur297-synth .mur299-track:after{content:'';position:absolute;left:50%;height:100%;width:1px;background:#e4f2fa;}
 #mur297-synth .mur299-track i{position:absolute;height:100%;border-radius:3px;}
-#mur-v97-profile-modal .mur299-kis-scale[hidden]{display:none!important;}
-#mur-v97-profile-modal .mur299-kis-scale{width:94%;max-width:390px;flex:none;display:grid;gap:5px;padding:3px 4px;color:#d9ecf6;}
-#mur-v97-profile-modal .mur299-kis-caption{text-align:center;font-size:11px;}
-#mur-v97-profile-modal .mur299-kis-track{height:7px;border-radius:8px;background:linear-gradient(90deg,#368cf1,#32c66a,#e9545c);position:relative;}
-#mur-v97-profile-modal .mur299-kis-track i{position:absolute;top:50%;transform:translate(-50%,-50%);width:13px;height:13px;border:2px solid #fff;background:#102b40;border-radius:50%;}
-#mur-v97-profile-modal .mur299-kis-labels{display:flex;justify-content:space-between;font-size:10px;}
 `;document.head.append(st);})();
 
 /* V300 — fond Aurore continu pendant le déploiement */
 (()=>{const st=document.createElement('style');st.id='mur-v300-flux';st.textContent='body.mur-five-open .mur-orb-backdrop{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}';document.head.appendChild(st);})();
+
+/* V301 — deux cartes de résultat de même taille, illustrations équilibrées. */
+;(()=>{const st=document.createElement('style');st.id='mur-v301-result-balance';st.textContent=`
+#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur276-dashboard{grid-template-columns:repeat(2,minmax(0,1fr))!important;align-items:stretch!important;}
+#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur276-card.mur276-lower{display:grid!important;grid-template-rows:auto minmax(0,1fr)!important;justify-items:center!important;align-items:center!important;align-content:stretch!important;justify-content:stretch!important;gap:4px!important;padding:7px 5px!important;width:100%!important;min-width:0!important;}
+#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur276-lower .mur276-heading{font-size:clamp(11px,3.3vw,15px)!important;line-height:1.15!important;min-height:1.15em!important;margin:0!important;text-align:center!important;}
+#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur276-card[data-m276="now"] .mur276-radar,
+#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur276-card[data-m276="kis"] .mur286-emblem{width:min(100%,clamp(92px,17dvh,143px))!important;max-width:100%!important;height:auto!important;max-height:100%!important;aspect-ratio:1!important;min-height:0!important;margin:0 auto!important;align-self:center!important;justify-self:center!important;}
+@media(max-height:700px){#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur276-card[data-m276="now"] .mur276-radar,#testResultView.synthesis-discovered.mur276-ready:not(:has(.result-step.open)) .mur276-card[data-m276="kis"] .mur286-emblem{width:min(100%,94px)!important;}}
+`;document.head.append(st);})();
