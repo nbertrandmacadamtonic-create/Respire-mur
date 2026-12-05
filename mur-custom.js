@@ -14256,3 +14256,62 @@ body #exercises:has(#mur287-menu) #exerciseList .zone-title{
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
+
+/* V327 — Mon évolution sur un écran et titre autonome de l'album Paniflex. */
+;(()=>{
+ 'use strict';
+ const $=id=>document.getElementById(id);
+ const style=document.createElement('style');
+ style.id='mur-v327-layout';
+ style.textContent=`
+ #stats #mur-v317-evolution-panel:has(> .m318-home){gap:6px!important;padding:0 0 4px!important}
+ #stats #mur-v317-evolution-panel:has(> .m318-home) .m317-head{padding:2px 0 0!important}
+ #stats #mur-v317-evolution-panel:has(> .m318-home) .m317-head h2{margin:3px 0!important;font-size:clamp(22px,5vw,28px)!important}
+ #stats #mur-v317-evolution-panel:has(> .m318-home) .m317-periods{padding:2px!important}
+ #stats #mur-v317-evolution-panel:has(> .m318-home) .m317-periods button{padding:6px 2px!important}
+ #stats #mur-v317-evolution-panel .m318-menu{gap:7px!important;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #stats #mur-v317-evolution-panel .m318-tile{height:var(--m327-tile,112px)!important;min-height:0!important;padding:5px 3px!important;gap:2px!important;border-radius:18px!important}
+ #stats #mur-v317-evolution-panel .m318-tile svg{width:auto!important;height:clamp(30px,calc(var(--m327-tile,112px) - 56px),94px)!important;max-width:100%;flex:none}
+ #stats #mur-v317-evolution-panel .m318-tile strong{font-size:clamp(12px,3.3vw,16px)!important;line-height:1.1}
+ #stats #mur-v317-evolution-panel .m318-tile small{font-size:10px!important;line-height:1.1}
+ #stats #mur-v317-evolution-panel .m318-chevron{font-size:14px;line-height:1}
+ #mur327-paniflex-title{display:none!important}
+ html body #exercises.active.mur309-collection:not(.mur309-detail) #mur327-paniflex-title{display:block!important;width:100%;text-align:center;margin:8px auto 16px!important;padding:8px 4px!important;background:none!important;border:0!important;box-shadow:none!important;color:#ffe5ab!important;font-size:clamp(25px,6vw,34px)!important;font-weight:650!important;line-height:1.15;text-shadow:0 0 18px #e4b55b44}
+ #exercises.mur309-collection #exerciseCardsLibrary .exercise-library-head h3{display:none!important}
+ #exercises.mur309-collection #exerciseCardsLibrary .exercise-library-head{padding:4px 6px 10px!important}
+ `;
+ document.head.append(style);
+ function boot(){
+  const stats=$('stats'),exercises=$('exercises');
+  let frame=0;
+  function sync(){
+   frame=0;
+   const menu=stats?.querySelector('.m318-home .m318-menu');
+   if(stats?.classList.contains('active')&&menu){
+    const vv=window.visualViewport;
+    let bottom=vv?vv.offsetTop+vv.height:window.innerHeight;
+    const nav=document.querySelector('.tabbar'),rect=nav?.getBoundingClientRect();
+    if(rect&&rect.height>0&&rect.top>0&&rect.top<bottom&&getComputedStyle(nav).visibility!=='hidden')bottom=rect.top;
+    const available=bottom-menu.getBoundingClientRect().top-12;
+    const h=Math.max(86,Math.min(166,Math.floor((available-14)/3)));
+    if(menu.style.getPropertyValue('--m327-tile')!==h+'px')menu.style.setProperty('--m327-tile',h+'px');
+   }
+   if(exercises?.classList.contains('active')&&exercises.classList.contains('mur309-collection')){
+    const library=$('exerciseCardsLibrary');
+    if(library&&library.parentElement){
+     let title=$('mur327-paniflex-title');
+     if(!title){title=document.createElement('h2');title.id='mur327-paniflex-title';}
+     if(title.nextElementSibling!==library)library.before(title);
+     const en=/^en/i.test(localStorage.getItem('mur-ui-language')||localStorage.getItem('murLanguage')||localStorage.getItem('murLang')||document.documentElement.lang||'fr');
+     const label=en?'Paniflex album':'Album Paniflex';
+     if(title.textContent!==label)title.textContent=label;
+    }
+   }
+  }
+  function schedule(){if(!frame)frame=requestAnimationFrame(sync)}
+  for(const page of [stats,exercises])if(page)new MutationObserver(schedule).observe(page,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
+  new MutationObserver(schedule).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+  window.addEventListener('resize',schedule);window.visualViewport?.addEventListener('resize',schedule);schedule();
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+})();
