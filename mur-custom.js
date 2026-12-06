@@ -14781,11 +14781,11 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  const style=document.createElement('style');style.id=id;
  style.textContent=`
  ${sel}{
-   box-sizing:border-box!important;width:44px!important;height:44px!important;
-   min-width:44px!important;max-width:44px!important;min-height:44px!important;max-height:44px!important;
-   flex:0 0 44px!important;padding:0!important;
-   border:1px solid #79bad366!important;border-radius:12px!important;
-   background:#102b3c url("data:image/svg+xml,${arrow}") center center/24px 24px no-repeat!important;
+   box-sizing:border-box!important;width:38px!important;height:38px!important;
+   min-width:38px!important;max-width:38px!important;min-height:38px!important;max-height:38px!important;
+   flex:0 0 38px!important;padding:0!important;
+   border:1px solid #79bad366!important;border-radius:10px!important;
+   background:#102b3c url("data:image/svg+xml,${arrow}") center center/20px 20px no-repeat!important;
    color:#effaff!important;box-shadow:none!important;text-shadow:none!important;
    font-size:0!important;line-height:0!important;text-indent:0!important;
    touch-action:manipulation;cursor:pointer;overflow:hidden!important;
@@ -14852,4 +14852,33 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  }
  `;
  document.head.append(st);
+})();
+
+/* V348 — Verso NeuroFlex : équilibre vertical, en-tête et action aux extrémités. */
+;(()=>{
+ const st=document.createElement('style');st.id='mur-v348-verso-balance';
+ st.textContent=`
+ #mur297-synth[open].mur340-verso{padding:10px 10px max(10px,env(safe-area-inset-bottom))!important;}
+ #mur297-synth.mur340-verso .mur297-content{
+   justify-content:flex-start!important;gap:clamp(5px,1.15dvh,10px)!important;
+   padding:0 1px 4px!important;
+ }
+ #mur297-synth.mur340-verso .mur297-visual{
+   margin-block:auto!important;
+ }
+ #mur297-synth.mur340-verso .mur297-reverse:not([hidden]){
+   gap:clamp(4px,1.1dvh,10px)!important;
+ }
+ #mur297-synth.mur340-verso .mur299-info{
+   padding-block:clamp(4px,0.95dvh,9px)!important;
+ }
+ #mur297-synth.mur340-verso .mur297-reverse>p{
+   padding-bottom:clamp(2px,0.8dvh,7px)!important;
+ }
+ @media(max-height:620px){
+   #mur297-synth.mur340-verso .mur297-content{gap:4px!important;}
+   #mur297-synth.mur340-verso .mur297-reverse:not([hidden]){gap:4px!important;}
+   #mur297-synth.mur340-verso .mur299-info{padding-block:3px!important;}
+ }
+ `;document.head.appendChild(st);
 })();
