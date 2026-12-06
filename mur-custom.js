@@ -14580,3 +14580,49 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  `;
  document.head.append(style);
 })();
+
+/* V338 — Alignement commun à gauche des en-têtes et de leurs sous-titres. */
+;(()=>{
+ const css=document.createElement('style');css.id='mur-v338-heading-alignment';
+ css.textContent=`
+ html body :is(.page,dialog,#testResultView) :is(
+  #home .home-title,main.app .page .page-title,
+  #breath .mur-b152-title,#tests #testsMenu .tests-menu-head,
+  #tests #testKis .test-page-status .page-title,#tests #testNow .page-title,
+  #tests #testResultView .result-title,
+  #exercises #mur287-menu .mur287-head,
+  #stats #mur-v317-evolution-panel .m317-head
+ ){text-align:left!important;}
+ html body :is(.page,dialog,#testResultView) :is(
+  #home .home-title,main.app .page .page-title,
+  #breath .mur-b152-title,#tests #testsMenu .tests-menu-head,
+  #tests #testResultView .result-title,#stats #mur-v317-evolution-panel .m317-head,
+  #exercises #mur287-menu .mur287-head
+ ) :is(h1,h2,h3,.title-kicker,.title-sub,.m317-kicker,.mur287-intro,p,small):not(button *){
+  text-align:left!important;
+ }
+ html body :is(.page,dialog,#testResultView) :is(
+  #stats #mur-v317-evolution-panel .m317-head,
+  #exercises #mur327-paniflex-title
+ ){box-sizing:border-box!important;width:100%!important;align-self:stretch!important;padding-inline:4px!important;text-align:left!important;}
+ html body #exercises.active.mur309-collection:not(.mur309-detail) #mur327-paniflex-title{
+  margin-inline:0!important;text-align:left!important;
+ }
+ html body :is(.page,dialog,#testResultView) :is(
+  #breath .mur-v219-screen .mur-v219-title,
+  #breath .mur-v219-screen .mur-v219-intro,
+  #exercises #exerciseDetail > h2,
+  #exercises #exerciseDetail > .mur311-subtitle,
+  #mur291-now-page .mur291-content > h2,
+  #mur297-synth .mur297-content > h2
+ ){text-align:left!important;}
+ html body #exercises.active #exerciseDetail:has(.mur311-subtitle) > :is(h2,.mur311-subtitle){
+  box-sizing:border-box!important;width:100%!important;max-width:none!important;padding-inline:6px!important;margin-inline:0!important;align-self:stretch!important;
+ }
+ html body #exercises.active #exerciseDetail > .mur311-subtitle::after,
+ html body #breath .mur-v219-screen .mur-v219-title::after{margin-left:0!important;margin-right:auto!important;}
+ html body :is(#mur291-now-page,#mur297-synth) :is(.mur291-content,.mur297-content)>h2{
+  box-sizing:border-box!important;width:100%!important;align-self:stretch!important;text-align:left!important;
+ }
+ `;document.head.append(css);
+})();
