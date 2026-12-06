@@ -13866,6 +13866,15 @@ body #exercises:has(#mur287-menu) #exerciseList .zone-title{
  let period=read('mur317Period')||'week';
  if(!['day','week','month','year'].includes(period))period='week';
  let all=false,limit=8,selected=null,lastSignature='',queued=false,view='menu';
+ // V343 : remettre à zéro les conteneurs de navigation, sans scrollIntoView
+ // (qui pouvait faire défiler le document au-delà de son en-tête).
+ function resetStatsPosition(){
+   const page=$('stats');
+   if(!page?.classList.contains('active'))return;
+   for(let el=page;el;el=el.parentElement){if(el.scrollTop!==0)el.scrollTop=0;}
+   if(window.scrollY!==0)window.scrollTo({top:0,left:0,behavior:'instant'});
+ }
+
  const bounds=(p,now=new Date())=>{
    const a=new Date(now);a.setHours(0,0,0,0);
    if(p==='week')a.setDate(a.getDate()-(a.getDay()+6)%7);
@@ -14144,7 +14153,7 @@ body #exercises:has(#mur287-menu) #exerciseList .zone-title{
    page.addEventListener('click',e=>{
      const root=$(rootId);if(!root?.contains(e.target))return;
      const b=e.target.closest('[data-view],[data-period],[data-point],[data-all],[data-more]');if(!b)return;
-     if(b.hasAttribute('data-view')){view=b.dataset.view;render(true);$(rootId)?.scrollIntoView({block:'start',behavior:'instant'});$(rootId)?.querySelector(view==='menu'?'[data-view="neuro"]':'h2')?.focus({preventScroll:true});return;}
+     if(b.hasAttribute('data-view')){view=b.dataset.view;render(true);resetStatsPosition();$(rootId)?.querySelector(view==='menu'?'[data-view="neuro"]':'h2')?.focus({preventScroll:true});return;}
      if(b.hasAttribute('data-period')){period=b.dataset.period;try{localStorage.setItem('mur317Period',period)}catch(_){} selected=null;all=false;limit=8;}
      else if(b.hasAttribute('data-point'))selected=b.dataset.point;
      else if(b.hasAttribute('data-all')){all=!all;limit=8;}
@@ -14155,14 +14164,14 @@ body #exercises:has(#mur287-menu) #exerciseList .zone-title{
      if(focus){const target=[...$(rootId).querySelectorAll(query)].find(el=>!value||(el.dataset.point||el.dataset.period)===value);target?.focus({preventScroll:true})}
    });
    page.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.hasAttribute('data-point')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
-   new MutationObserver(m=>{if(m.some(x=>x.type==='attributes'&&x.target===page)&&!page.classList.contains('active')){view='menu';lastSignature='';}if(m.some(x=>x.type==='attributes'&&x.target===page||!$(rootId)?.contains(x.target)))schedule()}).observe(page,{attributes:true,attributeFilter:['class'],childList:true,subtree:true});
+   new MutationObserver(m=>{if(m.some(x=>x.type==='attributes'&&x.target===page)){if(!page.classList.contains('active')){view='menu';lastSignature='';}else if(!$(rootId)||!lastSignature){resetStatsPosition();}}if(m.some(x=>x.type==='attributes'&&x.target===page||!$(rootId)?.contains(x.target)))schedule()}).observe(page,{attributes:true,attributeFilter:['class'],childList:true,subtree:true});
    new MutationObserver(schedule).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
    window.addEventListener('storage',schedule);
    // Relecture légère uniquement pendant l'affichage (y compris après une synchro).
    setInterval(()=>{if(page.classList.contains('active'))schedule()},1200);
    if(typeof openStatsTrendPanel==='function'){
      const old=openStatsTrendPanel;
-     openStatsTrendPanel=function(){if(page.classList.contains('active')){view='curve';render();$('mur317-curve')?.scrollIntoView({behavior:'smooth',block:'start'});try{openStatsTrendOnEntry=false}catch(_){}return}return old.apply(this,arguments)};
+     openStatsTrendPanel=function(){if(page.classList.contains('active')){view='curve';render();resetStatsPosition();try{openStatsTrendOnEntry=false}catch(_){}return}return old.apply(this,arguments)};
    }
    schedule();
  }
@@ -14278,10 +14287,16 @@ body #exercises:has(#mur287-menu) #exerciseList .zone-title{
    const menu=stats?.querySelector('.m318-home .m318-menu');
    if(stats?.classList.contains('active')&&menu){
     const vv=window.visualViewport;
-    let bottom=vv?vv.offsetTop+vv.height:window.innerHeight;
-    const nav=document.querySelector('.tabbar'),rect=nav?.getBoundingClientRect();
-    if(rect&&rect.height>0&&rect.top>0&&rect.top<bottom&&getComputedStyle(nav).visibility!=='hidden')bottom=rect.top;
-    const available=bottom-menu.getBoundingClientRect().top-12;
+    // V343 : mesurer la hauteur utile sans dépendre du défilement courant.
+    const height=vv?vv.height:window.innerHeight;
+    const nav=document.querySelector('.tabbar');
+    const header=document.querySelector('main.app > .top');
+    const visibleHeight=el=>el&&getComputedStyle(el).display!=='none'&&getComputedStyle(el).visibility!=='hidden'?el.offsetHeight:0;
+    const relativeTop=Math.max(0,menu.getBoundingClientRect().top-stats.getBoundingClientRect().top+stats.scrollTop);
+    const app=stats.closest('main.app');
+    const appPadding=app?parseFloat(getComputedStyle(app).paddingTop)||0:0;
+    const pageMargin=parseFloat(getComputedStyle(stats).marginTop)||0;
+    const available=height-visibleHeight(nav)-visibleHeight(header)-appPadding-pageMargin-relativeTop-16;
     const h=Math.max(86,Math.min(166,Math.floor((available-14)/3)));
     if(menu.style.getPropertyValue('--m327-tile')!==h+'px')menu.style.setProperty('--m327-tile',h+'px');
    }
@@ -14670,4 +14685,58 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  }
  `;
  (document.head||document.documentElement).appendChild(style);
+})();
+
+/* V343 — Navigation Mon évolution stable : en-tête accessible, défilement naturel. */
+;(()=>{
+ const id='mur-v343-stats-stability';
+ if(document.getElementById(id))return;
+ const st=document.createElement('style');st.id=id;
+ st.textContent=`
+ html:has(#stats.page.active),body:has(#stats.page.active){
+   overflow-anchor:none!important;scroll-behavior:auto!important;overscroll-behavior-y:contain;
+ }
+ html body main.app #stats.page.active{
+   min-height:0!important;align-self:stretch!important;justify-content:flex-start!important;
+   overflow-anchor:none!important;scroll-behavior:auto!important;
+ }
+ html body #stats #mur-v317-evolution-panel{
+   align-content:start!important;align-self:start!important;overflow-anchor:none!important;
+   box-sizing:border-box!important;width:100%;min-height:0!important;
+ }
+ html body #stats #mur-v317-evolution-panel:not(:has(>.m318-home)){
+   gap:9px!important;padding:4px 0 16px!important;
+ }
+ html body #stats #mur-v317-evolution-panel:not(:has(>.m318-home))>.m317-head{
+   position:sticky!important;top:var(--mur343-sticky-top,env(safe-area-inset-top,0px))!important;
+   z-index:15!important;padding:6px 4px 7px!important;margin:0!important;
+   background:linear-gradient(180deg,#071a2c 85%,#071a2cf2)!important;
+   border-radius:0 0 10px 10px;box-sizing:border-box!important;
+ }
+ html body #stats #mur-v317-evolution-panel .m318-back{
+   min-height:44px!important;margin:0 0 4px!important;padding:5px 8px!important;
+   visibility:visible!important;opacity:1!important;flex-shrink:0!important;
+ }
+ html body #stats #mur-v317-evolution-panel:not(:has(>.m318-home)) .m317-head h2{
+   margin:3px 0!important;
+ }
+ html body #stats #mur-v317-evolution-panel .m317-periods button{min-height:34px!important;padding:6px 2px!important}
+ `;
+ document.head.append(st);
+ function boot(){
+   const page=document.getElementById('stats');if(!page)return;
+   const top=document.querySelector('main.app > .top');
+   function update(){
+     if(!page.classList.contains('active'))return;
+     const cs=top&&getComputedStyle(top);
+     const pinned=cs&&['fixed','sticky'].includes(cs.position)&&cs.display!=='none'&&cs.visibility!=='hidden';
+     const height=pinned?Math.max(0,top.offsetHeight):0;
+     page.style.setProperty('--mur343-sticky-top','calc(env(safe-area-inset-top,0px) + '+height+'px)');
+   }
+   new MutationObserver(update).observe(page,{attributes:true,attributeFilter:['class']});
+   window.addEventListener('resize',update);window.visualViewport?.addEventListener('resize',update);
+   if(top&&typeof ResizeObserver==='function')new ResizeObserver(update).observe(top);
+   update();
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
