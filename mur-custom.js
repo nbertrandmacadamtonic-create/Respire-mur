@@ -14748,3 +14748,74 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
+
+/* V345 — Un seul composant graphique de retour dans toute l'application.
+   N'altère ni les gestionnaires de clic, ni la visibilité, ni la destination. */
+;(()=>{
+ const id='mur-v345-unified-back';
+ if(document.getElementById(id))return;
+ const known=[
+   '[data-mur303-back]','[data-v97-back]','#testsBackBtn',
+   '.mur305-back','.mur287-back','.mur291-back','.m318-back',
+   '.mur-b152-close','.mur-v259-close','.mur-info-close-x',
+   '.mur-why-v176-close','.mur-v230-close-x','.result-close-btn',
+   '.exercise-card-modal-close','.exercise-image-close','.neuro-detail-close',
+   '#exercises button[onclick="closeExercise()"]'
+ ].join(',');
+ const control='button,a,[role="button"]';
+ // Même spécificité que les anciennes règles locales, y compris les variantes compactes.
+ const sel='html body '+':is(#testsBackBtn,[data-mur345-back])'.repeat(4);
+ const arrow=encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#effaff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m7-7-7 7 7 7"/></svg>');
+ const style=document.createElement('style');style.id=id;
+ style.textContent=`
+ ${sel}{
+   box-sizing:border-box!important;width:44px!important;height:44px!important;
+   min-width:44px!important;max-width:44px!important;min-height:44px!important;max-height:44px!important;
+   flex:0 0 44px!important;padding:0!important;
+   border:1px solid #79bad366!important;border-radius:12px!important;
+   background:#102b3c url("data:image/svg+xml,${arrow}") center center/24px 24px no-repeat!important;
+   color:#effaff!important;box-shadow:none!important;text-shadow:none!important;
+   font-size:0!important;line-height:0!important;text-indent:0!important;
+   touch-action:manipulation;cursor:pointer;overflow:hidden!important;
+ }
+ ${sel}::before,${sel}::after{content:none!important;display:none!important}
+ ${sel}>*{display:none!important}
+ ${sel}:active{background-color:#1a4053!important}
+ ${sel}:focus-visible{outline:2px solid #a5e9fa!important;outline-offset:2px!important}
+ #exercises.active>.mur305-back-row{min-height:44px!important}
+ #mur297-synth.mur340-verso .mur297-content>h2{min-height:44px!important;padding-left:54px!important}
+ `;
+ document.head.appendChild(style);
+ // Détecter aussi les boutons natifs et ceux recréés au changement d'écran.
+ const backLabel=/^(?:retour(?:\s+(?:à|au|aux|vers|en)\b.*)?|back(?:\s+to\b.*)?|go back|revenir(?:\s+à\b.*)?)$/i;
+ const arrowLabel=/^[←‹❮⟵⬅]\s*(?:retour|back)?$/i;
+ function apply(el){
+   if(!el.matches?.(control)||el.id==='stopBreathBtn'||el.matches('.mur-b154-exit,.mur-section-brand-orb'))return;
+   const label=(el.getAttribute('aria-label')||el.getAttribute('title')||'').trim();
+   const content=(el.textContent||'').trim();
+   const match=el.matches(known)||backLabel.test(label)||backLabel.test(content)||(!label&&arrowLabel.test(content)&&!el.closest('[aria-roledescription="carousel"],.carousel')&&!/(?:prev|previous|slide|carousel)/i.test(el.id+' '+el.className));
+   if(!match){if(el.hasAttribute('data-mur345-back'))el.removeAttribute('data-mur345-back');return;}
+   if(!el.hasAttribute('data-mur345-back'))el.setAttribute('data-mur345-back','');
+   if(!el.getAttribute('aria-label')){
+     const accessible=backLabel.test(label)?label:backLabel.test(content)?content:/^en/i.test(document.documentElement.lang)?'Back':'Retour';
+     el.setAttribute('aria-label',accessible);
+   }
+ }
+ function scan(root){
+   if(root.nodeType!==1)return;
+   apply(root);
+   root.querySelectorAll(control).forEach(apply);
+ }
+ function boot(){
+   scan(document.body);
+   new MutationObserver(records=>{
+     for(const r of records){
+       if(r.type==='attributes'){apply(r.target);continue;}
+       if(r.type==='characterData'){const el=r.target.parentElement?.closest(control);if(el)apply(el);continue;}
+       const parent=r.target.closest?.(control);if(parent)apply(parent);
+       for(const node of r.addedNodes)scan(node);
+     }
+   }).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class','aria-label','title','data-mur303-back']});
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+})();
