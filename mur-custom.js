@@ -12067,13 +12067,13 @@ return;
 const VERSION = '240';
 const TAU = Math.PI * 2;
 const GOLD = Math.PI * (3 - Math.sqrt(5));
-const COUNT = 280;
+const COUNT = 392; // V337 : +40 %
 const POINTS = Array.from({ length: COUNT }, (_, i) => {
 const y = 1 - 2 * (i + .5) / COUNT;
 const a = i * GOLD, r = Math.sqrt(Math.max(0, 1 - y * y));
 return { x: r * Math.cos(a), y, z: r * Math.sin(a), seed: (i % 17) / 17 };
 });
-const MINI_COUNT = 90;
+const MINI_COUNT = 144; // V337 : +60 %
 const MINI_POINTS = Array.from({ length: MINI_COUNT }, (_, i) => {
 const y = 1 - 2 * (i + .5) / MINI_COUNT;
 const a = i * GOLD, r = Math.sqrt(Math.max(0, 1 - y * y));
@@ -12115,10 +12115,10 @@ return { x, y, z: depth, seed: p.seed || 0 };
 }).sort((x, y) => x.z - y.z);
 }
 function sphere(cx, cy, size, color, spin) {
-const near = tint(color, .48), far = shade(color, .10), R = size * .45;
+const near = tint(color, .48), far = shade(color, .16), R = size * .45;
 const bg = ctx.createRadialGradient(cx, cy, size * .02, cx, cy, size * .50);
-bg.addColorStop(0, rgba(color, .15));
-bg.addColorStop(.52, rgba(color, .04));
+bg.addColorStop(0, rgba(color, .10));
+bg.addColorStop(.52, rgba(color, .025));
 bg.addColorStop(1, rgba(color, 0));
 ctx.fillStyle = bg;
 ctx.fillRect(cx - size * .5, cy - size * .5, size, size);
@@ -12129,7 +12129,7 @@ const rgb = far.map((v, i) => Math.round(v + (near[i] - v) * d));
 ctx.globalAlpha = .24 + d * .72;
 ctx.fillStyle = `rgb(${rgb.join(',')})`;
 ctx.beginPath();
-ctx.arc(cx + p.x * R * k, cy + p.y * R * k, .80 + d * .72 + p.seed * .18, 0, TAU);
+ctx.arc(cx + p.x * R * k, cy + p.y * R * k, (.80 + d * .72 + p.seed * .18) * .75, 0, TAU);
 ctx.fill();
 }
 ctx.globalAlpha = 1;
@@ -12141,36 +12141,25 @@ ctx.save();
 ctx.globalCompositeOperation = 'lighter';
 const strength = .65 + depth * .35;
 const haze = ctx.createRadialGradient(x, y, r * .035, x, y, r * 1.85);
-haze.addColorStop(0, rgba(tint(color, .36), .35 * strength));
+haze.addColorStop(0, rgba(tint(color, .36), .30 * strength));
 haze.addColorStop(.20, rgba(color, .24 * strength));
 haze.addColorStop(.53, rgba(color, .085 * strength));
 haze.addColorStop(1, rgba(color, 0));
 ctx.fillStyle = haze;
 ctx.fillRect(x - r * 1.9, y - r * 1.9, r * 3.8, r * 3.8);
 const points = project(MINI_POINTS, spin, .32);
-points.forEach((p, i) => {
+points.forEach(p => {
 const d = (p.z + 1) * .5;
-const drift = 1.06 + .24 * Math.sin(i * 12.9898 + spin * .65);
-const ox = p.x * r * drift + .15 * r * Math.sin(i * 2.4 + spin * .40);
-const oy = p.y * r * drift + .13 * r * Math.cos(i * 3.13 - spin * .52);
+const ox = p.x * r * 1.12;
+const oy = p.y * r * 1.12;
 const dist = Math.hypot(ox, oy) / (r * 1.57);
 const feather = Math.max(.08, 1 - Math.pow(Math.min(1, dist), 1.75));
-ctx.globalAlpha = strength * (.22 + .63 * d) * feather;
+ctx.globalAlpha = strength * (.38 + .42 * d) * feather;
 ctx.fillStyle = `rgb(${tint(color, .25 + .22 * d).join(',')})`;
 ctx.beginPath();
-ctx.arc(x + ox, y + oy, .32 + .68 * d, 0, TAU);
+ctx.arc(x + ox, y + oy, (.32 + .68 * d) * .65, 0, TAU);
 ctx.fill();
 });
-ctx.globalAlpha = .85 * strength;
-for (let i = 0; i < 3; i++) {
-const a = spin * .38 + i * TAU / 3;
-const px = x + Math.cos(a) * r * .32, py = y + Math.sin(a) * r * .34;
-const mist = ctx.createRadialGradient(px, py, 0, px, py, r * .85);
-mist.addColorStop(0, rgba(color, .10));
-mist.addColorStop(1, rgba(color, 0));
-ctx.fillStyle = mist;
-ctx.fillRect(px - r, py - r, r * 2, r * 2);
-}
 ctx.restore();
 }
 function draw(ts) {
@@ -12212,7 +12201,7 @@ const perspective = 2.8 / (2.8 - z3 * .23);
 const x = cx + x3 * R * .56 * perspective;
 const y = cy + (z3 * .44 + y3 * .18) * R;
 const depth = (z3 + 1) / 2;
-return { ...it, x, y, depth, r: R * (.093 + depth * .022), spin: angle * (.41 + i * .035) + i * 1.7 };
+return { ...it, x, y, depth, r: R * (.093 + depth * .022), spin: angle * (.23 + i * .018) + i * 1.7 };
 }).sort((a, b) => a.depth - b.depth);
 for (const b of nodes)
 miniSphere(b);
@@ -12329,15 +12318,15 @@ function paintFlux(target,o){
  const {cx,cy,size,color,spin,dissolve,assembly,nodes}=o,R=size*.45;
  if(dissolve<=0){sphere(cx,cy,size,color,spin);}
  else if(dissolve<1){
- const near=tint(color,.48),far=shade(color,.10);
+ const near=tint(color,.48),far=shade(color,.16);
  const bg=ctx.createRadialGradient(cx,cy,size*.02,cx,cy,size*.50);
- bg.addColorStop(0,rgba(color,.15*(1-dissolve)));bg.addColorStop(.52,rgba(color,.04*(1-dissolve)));bg.addColorStop(1,rgba(color,0));ctx.fillStyle=bg;ctx.fillRect(cx-size*.5,cy-size*.5,size,size);
+ bg.addColorStop(0,rgba(color,.10*(1-dissolve)));bg.addColorStop(.52,rgba(color,.025*(1-dissolve)));bg.addColorStop(1,rgba(color,0));ctx.fillStyle=bg;ctx.fillRect(cx-size*.5,cy-size*.5,size,size);
  ctx.globalCompositeOperation='lighter';
  const drawPoints=(points,extra)=>{for(const p of project(points,spin,.15)){
  const k=2.8/(2.8-p.z*.28),d=(p.z+1)*.5,spread=1+dissolve*(.55+p.seed*1.15);
  const alpha=(.24+d*.72)*(1-dissolve)*(extra?Math.sin(Math.PI*dissolve)*.55:1);
  ctx.globalAlpha=alpha;ctx.fillStyle=`rgb(${far.map((v,i)=>Math.round(v+(near[i]-v)*d)).join(',')})`;
- ctx.beginPath();ctx.arc(cx+p.x*R*k*spread,cy+p.y*R*k*spread,(.80+d*.72+p.seed*.18)*(extra ? .55 : 1-.45*dissolve),0,TAU);ctx.fill();}};
+ ctx.beginPath();ctx.arc(cx+p.x*R*k*spread,cy+p.y*R*k*spread,(.80+d*.72+p.seed*.18)*(extra ? .55 : .75*(1-.45*dissolve)),0,TAU);ctx.fill();}};
  drawPoints(POINTS,false);drawPoints(fluxExtra,true);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
  }
  if(dissolve<1){ctx.save();ctx.strokeStyle=rgba(color,.105*(1-dissolve)*(1-assembly));ctx.lineWidth=.55;ctx.beginPath();ctx.ellipse(cx,cy,R*.61,R*.37,-.16,0,TAU);ctx.stroke();ctx.restore();}
