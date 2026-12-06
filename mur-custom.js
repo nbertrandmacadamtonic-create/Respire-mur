@@ -12973,20 +12973,63 @@ function openSynth297(btn,fromHome=false){
    bar.style.setProperty('--mur-v185-zone',c);
  }else{marker.style.left=((sc+50)/100*100)+'%';marker.style.borderColor=c;}
  bar.append(marker);const ticks=make('div','mur297-ticks');['−50','0','+50'].forEach(v=>ticks.append(make('span','',v)));gauge.append(bar,ticks);front.append(gauge);
- const intro=make('p','',tr('La synthèse associe votre profil ki.S et votre état Ici & Maintenant. Le score est un repère issu des questionnaires, et non une mesure physiologique directe.','The summary combines your ki.S profile and your Here & Now state. The score is a questionnaire-based indicator, not a direct physiological measurement.'));reverse.append(intro);
- let rowIndex=0;const rowIcons=['◉','◇','⌁','±','≈','↗','✦'];const rowColors=[c,'#9cc9f7',now?.zone?.color||'#7ed6d0','#a4b8f5',c,c,c];
- function row(label,value){if(value==null||value===''){rowIndex++;return null;}const r=make('div','mur297-row mur299-info');r.dataset.mur340Row=String(rowIndex);r.style.setProperty('--m299-accent',rowColors[rowIndex]||c);const icon=make('span','mur299-icon',rowIcons[rowIndex++]||'◇');icon.setAttribute('aria-hidden','true');const body=make('div','mur299-rowbody');body.append(make('small','',label),make('strong','',value));r.append(icon,body);reverse.append(r);return body;}
-
- const states={bleu:['Activation basse : retrouver progressivement de l’élan.','Low activation: gradually regain momentum.'],vert:['Zone disponible : entretenir la stabilité.','Available state: maintain stability.'],orange:['Activation élevée : réguler avant la surcharge.','Elevated activation: regulate before overload.'],rouge:['Activation forte : privilégier le retour au calme.','High activation: prioritise calming down.']};
- row(tr('Score et état actuel','Score and current state'),fmt(sc)+' / '+zoneName+' — '+(states[z.key]?.[+english]||''));
- row(tr('Profil ki.S','ki.S profile'),k?.profile||current.kis);row(tr('Ici & Maintenant','Here & Now'),now?.zone?.name ? now.zone.name+(Number.isFinite(now.score)?' · '+fmt(now.score):'') : '');
- if(Number.isFinite(current.kisScore)&&Number.isFinite(current.nowScore)){const adjustment=Math.round(current.kisScore*1.2);const body=row(tr('Construction du score','Score calculation'),tr('État du moment ','Current state ')+fmt(current.nowScore)+tr(' ; correction ki.S ','; ki.S adjustment ')+fmt(adjustment)+tr(' (limité à −50 / +50).',' (bounded to −50 / +50).'));const graph=make('div','mur299-contrib');const max=Math.max(50,Math.abs(current.nowScore),Math.abs(adjustment));for(const [label,val,col] of [[tr('Ici & Maintenant','Here & Now'),current.nowScore,'#6edbd2'],['ki.S',adjustment,'#a8b8ff']]){const line=make('div','mur299-contrib-line');const head=make('div','mur299-contrib-head');head.append(make('span','',label),make('b','',fmt(val)));const track=make('div','mur299-track');const fill=make('i','');fill.style.background=col;fill.style.width=(Math.abs(val)/max*50)+'%';fill.style.left=(val<0?50-Math.abs(val)/max*50:50)+'%';track.append(fill);line.append(head,track);graph.append(line);}body.append(graph);}else rowIndex++;
- row(tr('Respiration conseillée','Recommended breathing'),typeof getBreathLabelForZone==='function'?getBreathLabelForZone(z):'');row(tr('Exercices conseillés','Recommended exercises'),typeof getZoneExerciseLabel==='function'?getZoneExerciseLabel(z):z.family);
- row(tr('Conseil personnalisé','Personalised advice'),typeof getPersonalizedAdvice==='function'?getPersonalizedAdvice(z):'');
+ // V354 — comprendre, interpréter, agir : trois blocs sur le verso uniquement.
+ reverse.classList.add('mur354-detail');reverse.style.setProperty('--m354-accent',c);
+ const states354={
+ bleu:['Activer','Activate','Activation basse : retrouver progressivement de l’élan.','Low activation: gradually regain momentum.'],
+ vert:['Entretenir','Maintain','Zone disponible : entretenir la stabilité.','Available state: maintain stability.'],
+ orange:['Réguler','Regulate','Activation élevée : faire une pause avant la surcharge.','Elevated activation: pause before overload.'],
+ rouge:['Freiner','Slow down','Activation forte : privilégier le retour au calme.','High activation: prioritise calming down.']
+ };
+ const st354=states354[z.key]||['','','',''];
+ const top=make('section','mur354-score');top.append(make('strong','mur354-number',fmt(sc)),make('b','mur354-zone',tr('Zone ','Zone ')+zoneName+(st354[0]?' · '+st354[+english]:'')),make('p','',st354[english?3:2]));reverse.append(top);
+ const heading354=(fr,eng)=>make('h3','mur354-heading',tr(fr,eng));
+ const parts=make('section','mur354-section');parts.append(heading354('01 — Les composantes de votre score','01 — Your score components'));
+ const pair=make('div','mur354-pair');
+ const card354=(label,value,sub)=>{const card=make('div','mur354-component');card.append(make('small','',label),make('strong','',value),make('span','',sub));return card;};
+ const hasK=Number.isFinite(current.kisScore),hasN=Number.isFinite(current.nowScore);
+ const adjustment=hasK?Math.round(current.kisScore*1.2):null;
+ const nowScore354=hasN?current.nowScore:now?.score;
+ pair.append(card354(tr('Profil ki.S','ki.S profile'),current.kis||k?.profile||'—',hasK?tr('Correction ','Adjustment ')+fmt(adjustment):''),
+ card354(tr('Ici & Maintenant','Here & Now'),Number.isFinite(nowScore354)?fmt(nowScore354):'—',tr('État du moment','Current state')));
+ parts.append(pair);
+ if(hasK&&hasN)parts.append(make('p','mur354-formula',tr('État du moment ','Current state ')+fmt(current.nowScore)+tr(' + correction ki.S (',' + ki.S adjustment (')+fmt(adjustment)+tr('), limité à −50 / +50.' ,'), bounded to −50 / +50.')));
+ reverse.append(parts);
+ const strategy=make('section','mur354-section');strategy.append(heading354('02 — Votre stratégie de régulation','02 — Your regulation strategy'));
+ const actions=make('div','mur354-actions');
+ function action354(label,value,icon,dest){
+   const button=make('button','mur354-action');button.type='button';
+   const symbol=make('span','mur354-icon',icon);symbol.setAttribute('aria-hidden','true');
+   const copy=make('span','mur354-copy');copy.append(make('b','',label),make('small','',value||'—'));
+   button.append(symbol,copy,make('span','mur354-chevron','›'));
+   button.onclick=e=>{e.stopPropagation();page.close();const native=$(dest==='breath'?'resultFinalBreathBtn':'resultFinalExerciseBtn');if(native)native.click();else if(typeof window.showPage==='function')window.showPage(dest);};
+   actions.append(button);
+ }
+ action354(tr('Respiration conseillée','Recommended breathing'),typeof getBreathLabelForZone==='function'?getBreathLabelForZone(z):'', '≈','breath');
+ action354(tr('Exercices conseillés','Recommended exercises'),typeof getZoneExerciseLabel==='function'?getZoneExerciseLabel(z):z.family,'↗','exercises');
+ strategy.append(actions);reverse.append(strategy);
+ const advice354={
+ bleu:['Commencez par une action courte et facile à réaliser. Remettez-vous progressivement en mouvement, à votre rythme.','Start with a short, manageable action. Gradually get moving at your own pace.'],
+ vert:['Profitez de ce moment de disponibilité pour installer une courte pause régulière dans votre journée.','Use this moment of readiness to build a short, regular break into your day.'],
+ orange:['Faites une pause avant de reprendre vos activités. Choisissez une seule tâche et réduisez les sollicitations autour de vous.','Take a break before resuming activities. Choose one task and reduce distractions around you.'],
+ rouge:['Interrompez un instant les sollicitations si vous le pouvez. Installez-vous confortablement et prenez le temps de retrouver un souffle naturel, sans forcer.','Pause demands for a moment if you can. Get comfortable and allow your natural breathing to return without forcing it.']
+ };
+ const focus354={
+ energy:['Énergie : adaptez votre rythme à ce que vous ressentez.','Energy: adapt your pace to how you feel.'],
+ breath:['Respiration : privilégiez un souffle confortable, sans forcer.','Breathing: keep your breath comfortable, without forcing it.'],
+ mind:['Mental : concentrez-vous sur une seule chose à la fois.','Mind: focus on one thing at a time.'],
+ body:['Corps : prenez le temps de trouver une position confortable.','Body: take time to find a comfortable position.']
+ };
+ const levels=now?.levels;const valid=levels&&Object.keys(focus354).every(key=>Number.isInteger(levels[key])&&levels[key]>=0&&levels[key]<=4);
+ let focus=null;if(valid){const keys=Object.keys(focus354);const rank=key=>z.key==='bleu'?2-levels[key]:z.key==='vert'?Math.abs(levels[key]-2):levels[key]-2;keys.sort((a,b)=>rank(b)-rank(a));if(rank(keys[0])>0)focus=focus354[keys[0]][+english];}
+ const advice=make('section','mur354-section mur354-advice');advice.append(heading354('03 — Votre conseil personnalisé','03 — Your personalised advice'),make('p','',advice354[z.key]?.[+english]||tr('Prenez un moment pour observer votre état.','Take a moment to notice how you feel.')));
+ if(focus)advice.append(make('p','mur354-focus',focus));
+ advice.append(make('p','mur354-follow',tr('Après votre pause, refaites Ici & Maintenant si vous souhaitez observer votre évolution.','After your break, repeat Here & Now if you want to observe any change.')));
+ reverse.append(advice,make('p','mur354-disclaimer',tr('Repère issu des questionnaires, et non une mesure physiologique directe.','Questionnaire-based indicator, not a direct physiological measurement.')));
  const visual=make('div','mur297-visual');visual.append(front,reverse);const flip=make('button','mur293-flip');flip.type='button';let verso=false,busy=false;
  function render(){page.classList.toggle('mur340-verso',verso);front.hidden=verso;reverse.hidden=!verso;flip.textContent=verso?tr('Voir les résultats','See results'):tr('Voir les explications','See explanations');}
  function turn(){if(busy||!page.open)return;busy=true;const swap=()=>{verso=!verso;render();};if(matchMedia('(prefers-reduced-motion: reduce)').matches||!visual.animate){swap();busy=false;return;}const opts={duration:230,easing:'cubic-bezier(.42,0,.58,1)',fill:'forwards'};const a=visual.animate([{transform:'rotateY(0deg)'},{transform:'rotateY(90deg)'}],opts);a.finished.then(()=>{if(!page.open||!visual.isConnected){a.cancel();busy=false;return;}swap();const b=visual.animate([{transform:'rotateY(-90deg)'},{transform:'rotateY(0deg)'}],opts);a.cancel();return b.finished.then(()=>{b.cancel();busy=false;});}).catch(()=>{busy=false;});}
- hero.addEventListener('click',e=>{const h=e.target.closest('.mur284-past');if(h){e.stopPropagation();const pop=hero.querySelector('.mur284-pop'),was=h.getAttribute('aria-expanded')==='true';dismiss284(hero);if(!was&&pop){h.setAttribute('aria-expanded','true');const score=make('strong','',h.dataset.score);score.style.color=h.dataset.color;pop.replaceChildren(make('span','',h.dataset.date),score,make('span','',h.dataset.zone));pop.hidden=false;}return;}if(!e.target.closest('.mur284-pop'))turn();});gauge.onclick=turn;reverse.onclick=turn;flip.onclick=turn;render();
+ hero.addEventListener('click',e=>{const h=e.target.closest('.mur284-past');if(h){e.stopPropagation();const pop=hero.querySelector('.mur284-pop'),was=h.getAttribute('aria-expanded')==='true';dismiss284(hero);if(!was&&pop){h.setAttribute('aria-expanded','true');const score=make('strong','',h.dataset.score);score.style.color=h.dataset.color;pop.replaceChildren(make('span','',h.dataset.date),score,make('span','',h.dataset.zone));pop.hidden=false;}return;}if(!e.target.closest('.mur284-pop'))turn();});gauge.onclick=turn;flip.onclick=turn;render();
  const content=make('div','mur297-content');content.append(title,visual,flip);page.replaceChildren(back,content);
  const aurora=$('mur-v2441-home-aurora-inline')?.textContent?.match(/url\('data:image\/webp;base64,[A-Za-z0-9+/=]+'\)/)?.[0];if(aurora)page.style.setProperty('--mur291-aurora',aurora);
  page.addEventListener('close',()=>{if(btn.isConnected)btn.focus({preventScroll:true});},{once:true});try{page.showModal();back.focus();return true;}catch(_){return false;}
@@ -13031,24 +13074,6 @@ nowBody: [
  const back=document.createElement('button');back.type='button';back.className='mur291-back';back.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7"/></svg>';back.setAttribute('aria-label',english?'Back':'Retour');back.addEventListener('click',()=>page.close());
  const title=document.createElement('h2');title.id='mur291-now-title';title.textContent=english?'Here & Now':'Ici & Maintenant';
  const chart=radar.cloneNode(true);const front=document.createElement('div');front.className='mur293-front';front.append(chart);
- // V349 — même ruban que le tableau de bord, score Ici & Maintenant uniquement.
- const nowScore=current?.score;
- const ribbon=window.MUR_NEURO_RIBBON_V346?.();
- if(Number.isFinite(nowScore)&&ribbon){
-   const gauge=document.createElement('div');gauge.className='mur349-now-gauge';
-   gauge.setAttribute('role','img');gauge.setAttribute('aria-label',(english?'Here & Now score: ':'Score Ici & Maintenant : ')+fmt(nowScore));
-   gauge.style.setProperty('--mur-v185-zone',color(current?.zone?.color));
-   const value=document.createElement('strong');value.className='mur349-now-value';value.textContent=fmt(nowScore);
-   const bar=document.createElement('div');bar.className='mur349-now-bar';
-   bar.innerHTML=ribbon.replace(/murv346(?=gradient|fog|glow|glass)/g,'murv349');
-   const t=Math.max(.03,Math.min(.97,(nowScore+50)/100));
-   const y=43-27*Math.exp(-Math.pow((t-.17)/.16,2))+13*Math.exp(-Math.pow((t-.43)/.12,2))-24*Math.exp(-Math.pow((t-.70)/.17,2))+6*Math.exp(-Math.pow((t-.89)/.07,2));
-   const marker=document.createElement('i');marker.style.left=(t*100)+'%';marker.style.top=(Math.min(1,Math.max(0,y/58))*100)+'%';bar.append(marker);
-   const ticks=document.createElement('div');ticks.className='mur349-now-ticks';
-   ['−50','0','+50'].forEach(v=>{const tick=document.createElement('span');tick.textContent=v;ticks.append(tick);});
-   gauge.append(value,bar,ticks);front.append(gauge);
- }
-
  const reverse=document.createElement('div');reverse.className='mur293-reverse';reverse.hidden=true;
  const intro=document.createElement('p');intro.textContent=english?'Your four self-reported indicators at the time of the test. The centre represents lower activation, the outside higher activation; further out is not necessarily better.':'Vos quatre indicateurs ressentis au moment du test. Le centre représente une activation plus basse, la périphérie une activation plus élevée : plus loin ne signifie pas nécessairement mieux.';reverse.append(intro);
  const map={energy:'nowEnergy',breath:'nowBreath',mind:'nowMind',body:'nowBody'};
@@ -14901,20 +14926,6 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 
 
-/* V349 — Ruban du score Ici & Maintenant, sans modifier le radar ni le verso. */
-;(()=>{
- const st=document.createElement('style');st.id='mur-v349-now-ribbon';
- st.textContent=`
- #mur291-now-page .mur293-front:has(.mur349-now-gauge) .mur276-radar{width:min(100%,420px,42dvh)!important;}
- #mur291-now-page .mur349-now-gauge{width:92%;display:grid;justify-items:center;gap:2px;}
- #mur291-now-page .mur349-now-value{font-size:clamp(19px,5vw,25px);line-height:1.1;color:var(--mur-v185-zone);}
- #mur291-now-page .mur349-now-bar{position:relative;width:100%;height:clamp(37px,6.6dvh,58px);}
- #mur291-now-page .mur349-now-bar>.mur-v185-graph{position:absolute;inset:0;width:100%;height:100%;display:block!important;overflow:visible;pointer-events:none;}
- #mur291-now-page .mur349-now-bar>i{position:absolute;transform:translate(-50%,-50%);width:20px;height:20px;border-radius:50%;background:radial-gradient(circle,var(--mur-v185-zone) 0%,color-mix(in srgb,var(--mur-v185-zone) 75%,transparent) 28%,color-mix(in srgb,var(--mur-v185-zone) 22%,transparent) 65%,transparent 82%);box-shadow:0 0 9px 2px color-mix(in srgb,var(--mur-v185-zone) 60%,transparent),0 0 22px 5px color-mix(in srgb,var(--mur-v185-zone) 25%,transparent);filter:blur(.6px);pointer-events:none;}
- #mur291-now-page .mur349-now-ticks{width:100%;display:flex;justify-content:space-between;font-size:11px;color:#c5dbe7;}
- `;document.head.append(st);
-})();
-
 /* V350 — brume animée des quatre univers et rubans des quatre curseurs du test. */
 ;(()=>{
  const st=document.createElement('style');st.id='mur-v350-guided-and-now';
@@ -15007,4 +15018,33 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    update();
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+})();
+
+/* V354 — Verso NeuroFlex : présentation en trois niveaux, sans toucher au recto. */
+;(()=>{
+ const st=document.createElement('style');st.id='mur-v354-neuro-reverse';
+ st.textContent=`
+ #mur297-synth.mur340-verso .mur297-reverse.mur354-detail:not([hidden]){display:flex!important;flex-direction:column;gap:clamp(5px,1dvh,10px)!important;cursor:default;}
+ #mur297-synth.mur340-verso .mur297-visual:has(.mur354-detail){max-width:470px!important;width:100%!important;}
+ #mur297-synth .mur354-score{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;}
+ #mur297-synth .mur354-number{font-size:clamp(28px,6dvh,48px);line-height:1;color:var(--m354-accent);font-weight:700;}
+ #mur297-synth .mur354-zone{font-size:14px;color:var(--m354-accent);}
+ #mur297-synth.mur340-verso .mur354-detail p{font-size:clamp(11px,1.55dvh,13px)!important;line-height:1.3!important;margin:0!important;padding:0!important;color:#d9ecf6;}
+ #mur297-synth .mur354-section{display:grid;gap:clamp(4px,.75dvh,7px);border-top:1px solid #85bfd335;padding-top:clamp(5px,.8dvh,8px);}
+ #mur297-synth .mur354-heading{margin:0;font-size:clamp(12px,1.75dvh,15px);line-height:1.2;color:#effaff;font-weight:700;}
+ #mur297-synth .mur354-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;}
+ #mur297-synth .mur354-component{display:grid;gap:2px;text-align:center;padding:clamp(4px,1dvh,9px) 4px;border:1px solid #8bc7e333;border-radius:10px;background:#102a3d9c;min-width:0;}
+ #mur297-synth .mur354-component small{font-size:11px;color:#b7cddc;}
+ #mur297-synth .mur354-component strong{font-size:clamp(15px,2.4dvh,20px);line-height:1.15;overflow-wrap:anywhere;}
+ #mur297-synth .mur354-component span{font-size:11px;color:#9edcde;}
+ #mur297-synth .mur354-actions{display:grid;border:1px solid color-mix(in srgb,var(--m354-accent) 35%,transparent);border-radius:12px;background:#102a3d85;overflow:hidden;}
+ #mur297-synth .mur354-action{display:grid;grid-template-columns:25px minmax(0,1fr) 13px;gap:7px;align-items:center;text-align:left;padding:6px 7px;border:0;background:none;color:#effaff;cursor:pointer;min-height:42px;}
+ #mur297-synth .mur354-action+.mur354-action{border-top:1px solid #85bfd330;}
+ #mur297-synth .mur354-icon,#mur297-synth .mur354-chevron{font-size:22px;color:var(--m354-accent);}
+ #mur297-synth .mur354-copy{display:grid;gap:1px;font-size:12px;line-height:1.2;}
+ #mur297-synth .mur354-copy small{color:#c3dce9;font-size:11px;}
+ #mur297-synth .mur354-focus{color:var(--m354-accent)!important;}
+ #mur297-synth .mur354-detail .mur354-disclaimer{font-size:10px!important;opacity:.75;text-align:center;}
+ @media(max-height:660px){#mur297-synth .mur354-number{font-size:28px;}#mur297-synth .mur354-section{gap:3px;padding-top:4px;}#mur297-synth .mur354-action{min-height:36px;padding:3px 6px;}}
+ `;document.head.appendChild(st);
 })();
