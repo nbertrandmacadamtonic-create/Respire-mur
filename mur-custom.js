@@ -13032,6 +13032,24 @@ nowBody: [
  const back=document.createElement('button');back.type='button';back.className='mur291-back';back.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7"/></svg>';back.setAttribute('aria-label',english?'Back':'Retour');back.addEventListener('click',()=>page.close());
  const title=document.createElement('h2');title.id='mur291-now-title';title.textContent=english?'Here & Now':'Ici & Maintenant';
  const chart=radar.cloneNode(true);const front=document.createElement('div');front.className='mur293-front';front.append(chart);
+ // V349 — même ruban que le tableau de bord, score Ici & Maintenant uniquement.
+ const nowScore=current?.score;
+ const ribbon=window.MUR_NEURO_RIBBON_V346?.();
+ if(Number.isFinite(nowScore)&&ribbon){
+   const gauge=document.createElement('div');gauge.className='mur349-now-gauge';
+   gauge.setAttribute('role','img');gauge.setAttribute('aria-label',(english?'Here & Now score: ':'Score Ici & Maintenant : ')+fmt(nowScore));
+   gauge.style.setProperty('--mur-v185-zone',color(current?.zone?.color));
+   const value=document.createElement('strong');value.className='mur349-now-value';value.textContent=fmt(nowScore);
+   const bar=document.createElement('div');bar.className='mur349-now-bar';
+   bar.innerHTML=ribbon.replace(/murv346(?=gradient|fog|glow|glass)/g,'murv349');
+   const t=Math.max(.03,Math.min(.97,(nowScore+50)/100));
+   const y=43-27*Math.exp(-Math.pow((t-.17)/.16,2))+13*Math.exp(-Math.pow((t-.43)/.12,2))-24*Math.exp(-Math.pow((t-.70)/.17,2))+6*Math.exp(-Math.pow((t-.89)/.07,2));
+   const marker=document.createElement('i');marker.style.left=(t*100)+'%';marker.style.top=(Math.min(1,Math.max(0,y/58))*100)+'%';bar.append(marker);
+   const ticks=document.createElement('div');ticks.className='mur349-now-ticks';
+   ['−50','0','+50'].forEach(v=>{const tick=document.createElement('span');tick.textContent=v;ticks.append(tick);});
+   gauge.append(value,bar,ticks);front.append(gauge);
+ }
+
  const reverse=document.createElement('div');reverse.className='mur293-reverse';reverse.hidden=true;
  const intro=document.createElement('p');intro.textContent=english?'Your four self-reported indicators at the time of the test. The centre represents lower activation, the outside higher activation; further out is not necessarily better.':'Vos quatre indicateurs ressentis au moment du test. Le centre représente une activation plus basse, la périphérie une activation plus élevée : plus loin ne signifie pas nécessairement mieux.';reverse.append(intro);
  const map={energy:'nowEnergy',breath:'nowBreath',mind:'nowMind',body:'nowBody'};
@@ -14881,4 +14899,19 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    #mur297-synth.mur340-verso .mur299-info{padding-block:3px!important;}
  }
  `;document.head.appendChild(st);
+})();
+
+
+/* V349 — Ruban du score Ici & Maintenant, sans modifier le radar ni le verso. */
+;(()=>{
+ const st=document.createElement('style');st.id='mur-v349-now-ribbon';
+ st.textContent=`
+ #mur291-now-page .mur293-front:has(.mur349-now-gauge) .mur276-radar{width:min(100%,420px,42dvh)!important;}
+ #mur291-now-page .mur349-now-gauge{width:92%;display:grid;justify-items:center;gap:2px;}
+ #mur291-now-page .mur349-now-value{font-size:clamp(19px,5vw,25px);line-height:1.1;color:var(--mur-v185-zone);}
+ #mur291-now-page .mur349-now-bar{position:relative;width:100%;height:clamp(37px,6.6dvh,58px);}
+ #mur291-now-page .mur349-now-bar>.mur-v185-graph{position:absolute;inset:0;width:100%;height:100%;display:block!important;overflow:visible;pointer-events:none;}
+ #mur291-now-page .mur349-now-bar>i{position:absolute;transform:translate(-50%,-50%);width:20px;height:20px;border-radius:50%;background:radial-gradient(circle,var(--mur-v185-zone) 0%,color-mix(in srgb,var(--mur-v185-zone) 75%,transparent) 28%,color-mix(in srgb,var(--mur-v185-zone) 22%,transparent) 65%,transparent 82%);box-shadow:0 0 9px 2px color-mix(in srgb,var(--mur-v185-zone) 60%,transparent),0 0 22px 5px color-mix(in srgb,var(--mur-v185-zone) 25%,transparent);filter:blur(.6px);pointer-events:none;}
+ #mur291-now-page .mur349-now-ticks{width:100%;display:flex;justify-content:space-between;font-size:11px;color:#c5dbe7;}
+ `;document.head.append(st);
 })();
