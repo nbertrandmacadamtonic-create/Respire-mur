@@ -12953,7 +12953,7 @@ function openSynth297(btn){
  const gauge=make('div','mur297-gauge');gauge.setAttribute('role','img');gauge.setAttribute('aria-label',tr('Score NeuroFlex ','NeuroFlex score ')+fmt(sc));const bar=make('div','mur297-bar');const marker=make('i','');marker.style.left=((sc+50)/100*100)+'%';marker.style.borderColor=c;bar.append(marker);const ticks=make('div','mur297-ticks');['−50','0','+50'].forEach(v=>ticks.append(make('span','',v)));gauge.append(bar,ticks);front.append(gauge);
  const intro=make('p','',tr('La synthèse associe votre profil ki.S et votre état Ici & Maintenant. Le score est un repère issu des questionnaires, et non une mesure physiologique directe.','The summary combines your ki.S profile and your Here & Now state. The score is a questionnaire-based indicator, not a direct physiological measurement.'));reverse.append(intro);
  let rowIndex=0;const rowIcons=['◉','◇','⌁','±','≈','↗','✦'];const rowColors=[c,'#9cc9f7',now?.zone?.color||'#7ed6d0','#a4b8f5',c,c,c];
- function row(label,value){if(value==null||value===''){rowIndex++;return null;}const r=make('div','mur297-row mur299-info');r.style.setProperty('--m299-accent',rowColors[rowIndex]||c);const icon=make('span','mur299-icon',rowIcons[rowIndex++]||'◇');icon.setAttribute('aria-hidden','true');const body=make('div','mur299-rowbody');body.append(make('small','',label),make('strong','',value));r.append(icon,body);reverse.append(r);return body;}
+ function row(label,value){if(value==null||value===''){rowIndex++;return null;}const r=make('div','mur297-row mur299-info');r.dataset.mur340Row=String(rowIndex);r.style.setProperty('--m299-accent',rowColors[rowIndex]||c);const icon=make('span','mur299-icon',rowIcons[rowIndex++]||'◇');icon.setAttribute('aria-hidden','true');const body=make('div','mur299-rowbody');body.append(make('small','',label),make('strong','',value));r.append(icon,body);reverse.append(r);return body;}
 
  const states={bleu:['Activation basse : retrouver progressivement de l’élan.','Low activation: gradually regain momentum.'],vert:['Zone disponible : entretenir la stabilité.','Available state: maintain stability.'],orange:['Activation élevée : réguler avant la surcharge.','Elevated activation: regulate before overload.'],rouge:['Activation forte : privilégier le retour au calme.','High activation: prioritise calming down.']};
  row(tr('Score et état actuel','Score and current state'),fmt(sc)+' / '+zoneName+' — '+(states[z.key]?.[+english]||''));
@@ -12962,7 +12962,7 @@ function openSynth297(btn){
  row(tr('Respiration conseillée','Recommended breathing'),typeof getBreathLabelForZone==='function'?getBreathLabelForZone(z):'');row(tr('Exercices conseillés','Recommended exercises'),typeof getZoneExerciseLabel==='function'?getZoneExerciseLabel(z):z.family);
  row(tr('Conseil personnalisé','Personalised advice'),typeof getPersonalizedAdvice==='function'?getPersonalizedAdvice(z):'');
  const visual=make('div','mur297-visual');visual.append(front,reverse);const flip=make('button','mur293-flip');flip.type='button';let verso=false,busy=false;
- function render(){front.hidden=verso;reverse.hidden=!verso;flip.textContent=verso?tr('Voir les résultats','See results'):tr('Voir les explications','See explanations');}
+ function render(){page.classList.toggle('mur340-verso',verso);front.hidden=verso;reverse.hidden=!verso;flip.textContent=verso?tr('Voir les résultats','See results'):tr('Voir les explications','See explanations');}
  function turn(){if(busy||!page.open)return;busy=true;const swap=()=>{verso=!verso;render();};if(matchMedia('(prefers-reduced-motion: reduce)').matches||!visual.animate){swap();busy=false;return;}const opts={duration:230,easing:'cubic-bezier(.42,0,.58,1)',fill:'forwards'};const a=visual.animate([{transform:'rotateY(0deg)'},{transform:'rotateY(90deg)'}],opts);a.finished.then(()=>{if(!page.open||!visual.isConnected){a.cancel();busy=false;return;}swap();const b=visual.animate([{transform:'rotateY(-90deg)'},{transform:'rotateY(0deg)'}],opts);a.cancel();return b.finished.then(()=>{b.cancel();busy=false;});}).catch(()=>{busy=false;});}
  hero.addEventListener('click',e=>{const h=e.target.closest('.mur284-past');if(h){e.stopPropagation();const pop=hero.querySelector('.mur284-pop'),was=h.getAttribute('aria-expanded')==='true';dismiss284(hero);if(!was&&pop){h.setAttribute('aria-expanded','true');const score=make('strong','',h.dataset.score);score.style.color=h.dataset.color;pop.replaceChildren(make('span','',h.dataset.date),score,make('span','',h.dataset.zone));pop.hidden=false;}return;}if(!e.target.closest('.mur284-pop'))turn();});gauge.onclick=turn;reverse.onclick=turn;flip.onclick=turn;render();
  const content=make('div','mur297-content');content.append(title,visual,flip);page.replaceChildren(back,content);
@@ -14625,4 +14625,32 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   box-sizing:border-box!important;width:100%!important;align-self:stretch!important;text-align:left!important;
  }
  `;document.head.append(css);
+})();
+
+/* V340 — Synthèse NeuroFlex : verso compact, sans supprimer de données. */
+;(()=>{
+ const st=document.createElement('style');st.id='mur-v340-synth-fit';
+ st.textContent=`
+ #mur297-synth[open].mur340-verso{padding:10px!important;}
+ #mur297-synth.mur340-verso>.mur291-back{position:absolute!important;top:10px!important;left:10px!important;width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;}
+ #mur297-synth.mur340-verso .mur297-content{padding:0 1px 2px!important;gap:6px!important;justify-content:flex-start!important;}
+ #mur297-synth.mur340-verso .mur297-content>h2{min-height:40px!important;display:flex;align-items:center;padding-left:48px!important;padding-right:0!important;}
+ #mur297-synth.mur340-verso .mur297-visual{max-width:100%!important;}
+ #mur297-synth.mur340-verso .mur297-reverse:not([hidden]){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px!important;}
+ #mur297-synth.mur340-verso .mur297-reverse>p{grid-column:1/-1;font-size:11px!important;line-height:1.3!important;padding:0 1px 2px!important;margin:0!important;}
+ #mur297-synth.mur340-verso .mur299-info{grid-column:1/-1;grid-template-columns:22px minmax(0,1fr)!important;gap:5px!important;padding:4px 5px!important;border-radius:8px!important;min-width:0;}
+ #mur297-synth.mur340-verso .mur299-info:is([data-mur340-row="1"],[data-mur340-row="2"],[data-mur340-row="4"],[data-mur340-row="5"]){grid-column:auto;}
+ #mur297-synth.mur340-verso .mur299-icon{width:21px;height:21px;font-size:14px;border-radius:6px;}
+ #mur297-synth.mur340-verso .mur299-rowbody{gap:1px;}
+ #mur297-synth.mur340-verso .mur299-rowbody small{font-size:11px!important;line-height:1.2!important;}
+ #mur297-synth.mur340-verso .mur299-rowbody strong{font-size:12px!important;line-height:1.25!important;}
+ #mur297-synth.mur340-verso .mur299-contrib{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:3px;}
+ #mur297-synth.mur340-verso .mur299-contrib-head{font-size:10px;gap:3px;line-height:1.2;}
+ #mur297-synth.mur340-verso .mur299-track{height:5px;}
+ #mur297-synth.mur340-verso .mur293-flip{min-height:38px!important;padding:5px 12px!important;font-size:12px!important;}
+ @media(max-height:620px){
+ #mur297-synth.mur340-verso .mur297-content{gap:4px!important;}
+ #mur297-synth.mur340-verso .mur299-info{padding:3px 4px!important;}
+ }
+ `;document.head.append(st);
 })();
