@@ -9505,6 +9505,8 @@ const SVG = `<svg class="mur-v185-graph" viewBox="0 0 360 58" preserveAspectRati
  <path d="M 3 43 C 50 15, 80 18, 126 41 C 173 59, 213 14, 260 20 C 310 20, 327 50, 356 31" fill="none" stroke="url(#murv185gradient)" stroke-width="2.2" stroke-linecap="round"/>
  <path d="M 3 52 C 61 31, 101 55, 142 48 C 186 40, 210 25, 266 33 C 312 39, 334 40, 356 31" fill="none" stroke="url(#murv185gradient)" stroke-width="3" opacity=".21"/>
  </svg>`;
+// V346 : source unique du ruban NeuroFlex, utilisable dans la synthèse.
+window.MUR_NEURO_RIBBON_V346=()=>SVG.replace(/murv185(?=gradient|fog|glow|glass)/g,'murv346');
 function getLanguage() {
 try {
 for (const k of ['mur-ui-language', 'murLanguage', 'murLang', 'mur-language', 'language']) {
@@ -12961,7 +12963,17 @@ function openSynth297(btn,fromHome=false){
  front.append(hero);
  const zoneNames={bleu:['Bleue','Blue'],vert:['Verte','Green'],orange:['Orange','Orange'],rouge:['Rouge','Red']};const zoneName=zoneNames[z.key]?.[+english]||z.name;
  const zoneLine=make('strong','mur297-zone',tr('Zone ','Zone ')+zoneName);zoneLine.style.color=c;front.append(zoneLine);
- const gauge=make('div','mur297-gauge');gauge.setAttribute('role','img');gauge.setAttribute('aria-label',tr('Score NeuroFlex ','NeuroFlex score ')+fmt(sc));const bar=make('div','mur297-bar');const marker=make('i','');marker.style.left=((sc+50)/100*100)+'%';marker.style.borderColor=c;bar.append(marker);const ticks=make('div','mur297-ticks');['−50','0','+50'].forEach(v=>ticks.append(make('span','',v)));gauge.append(bar,ticks);front.append(gauge);
+ const gauge=make('div','mur297-gauge');gauge.setAttribute('role','img');gauge.setAttribute('aria-label',tr('Score NeuroFlex ','NeuroFlex score ')+fmt(sc));const bar=make('div','mur297-bar');
+ const ribbon=window.MUR_NEURO_RIBBON_V346?.();
+ const marker=make('i','');
+ if(ribbon){
+   bar.classList.add('mur346-ribbon');bar.innerHTML=ribbon;
+   const t=Math.max(.03,Math.min(.97,(sc+50)/100));
+   const y=43-27*Math.exp(-Math.pow((t-.17)/.16,2))+13*Math.exp(-Math.pow((t-.43)/.12,2))-24*Math.exp(-Math.pow((t-.70)/.17,2))+6*Math.exp(-Math.pow((t-.89)/.07,2));
+   marker.style.left=(t*100)+'%';marker.style.top=(Math.min(1,Math.max(0,y/58))*100)+'%';
+   bar.style.setProperty('--mur-v185-zone',c);
+ }else{marker.style.left=((sc+50)/100*100)+'%';marker.style.borderColor=c;}
+ bar.append(marker);const ticks=make('div','mur297-ticks');['−50','0','+50'].forEach(v=>ticks.append(make('span','',v)));gauge.append(bar,ticks);front.append(gauge);
  const intro=make('p','',tr('La synthèse associe votre profil ki.S et votre état Ici & Maintenant. Le score est un repère issu des questionnaires, et non une mesure physiologique directe.','The summary combines your ki.S profile and your Here & Now state. The score is a questionnaire-based indicator, not a direct physiological measurement.'));reverse.append(intro);
  let rowIndex=0;const rowIcons=['◉','◇','⌁','±','≈','↗','✦'];const rowColors=[c,'#9cc9f7',now?.zone?.color||'#7ed6d0','#a4b8f5',c,c,c];
  function row(label,value){if(value==null||value===''){rowIndex++;return null;}const r=make('div','mur297-row mur299-info');r.dataset.mur340Row=String(rowIndex);r.style.setProperty('--m299-accent',rowColors[rowIndex]||c);const icon=make('span','mur299-icon',rowIcons[rowIndex++]||'◇');icon.setAttribute('aria-hidden','true');const body=make('div','mur299-rowbody');body.append(make('small','',label),make('strong','',value));r.append(icon,body);reverse.append(r);return body;}
@@ -14818,4 +14830,26 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    }).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class','aria-label','title','data-mur303-back']});
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+})();
+
+/* V346 — La synthèse reprend le ruban et le point lumineux du tableau de bord. */
+;(()=>{
+ const st=document.createElement('style');st.id='mur-v346-summary-ribbon';
+ st.textContent=`
+ #mur297-synth .mur297-gauge .mur297-bar.mur346-ribbon{
+   position:relative;height:clamp(37px,6.6dvh,58px);background:transparent!important;border:0!important;
+   border-radius:0!important;box-shadow:none!important;overflow:visible!important;
+ }
+ #mur297-synth .mur346-ribbon>.mur-v185-graph{
+   position:absolute;inset:0;width:100%;height:100%;display:block!important;overflow:visible;pointer-events:none;
+ }
+ #mur297-synth .mur297-gauge .mur346-ribbon>i{
+   position:absolute;transform:translate(-50%,-50%);width:20px!important;height:20px!important;
+   border:0!important;outline:0!important;border-radius:50%!important;
+   background:radial-gradient(circle,var(--mur-v185-zone) 0%,color-mix(in srgb,var(--mur-v185-zone) 75%,transparent) 28%,color-mix(in srgb,var(--mur-v185-zone) 22%,transparent) 65%,transparent 82%)!important;
+   box-shadow:0 0 9px 2px color-mix(in srgb,var(--mur-v185-zone) 60%,transparent),0 0 22px 5px color-mix(in srgb,var(--mur-v185-zone) 25%,transparent)!important;
+   filter:blur(.6px)!important;pointer-events:none;
+ }
+ `;
+ document.head.append(st);
 })();
