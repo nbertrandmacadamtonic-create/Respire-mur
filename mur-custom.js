@@ -11732,6 +11732,41 @@ const y = 1 - 2 * (i + .5) / COUNT, r = Math.sqrt(Math.max(0, 1 - y * y)), a = i
 return { x: r * Math.cos(a), y, z: r * Math.sin(a) };
 });
 const mistPoints350=Array.from({length:860},(_,i)=>{const y=1-2*(i+.5)/860,r=Math.sqrt(1-y*y),a=i*GOLD;return {x:r*Math.cos(a),y,z:r*Math.sin(a)};});
+// V359 : signatures de vapeur radiale, uniquement pour les quatre univers.
+const vapor359=[
+ {count:52,speed:.065,extent:43,width:48,height:25,opacity:.16,twist:.20},
+ {count:32,speed:.12,extent:60,width:38,height:11,opacity:.15,twist:.95},
+ {count:46,speed:.09,extent:50,width:28,height:21,opacity:.095,twist:.06},
+ {count:28,speed:.24,extent:76,width:40,height:7,opacity:.18,twist:.15}
+];
+function cloud359(ctx,x,y,rx,ry,angle,rgb,alpha){
+ ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(rx,ry);
+ const g=ctx.createRadialGradient(0,0,0,0,0,1);
+ g.addColorStop(0,'rgba('+rgb+','+alpha+')');
+ g.addColorStop(.42,'rgba('+rgb+','+(alpha*.52)+')');
+ g.addColorStop(.78,'rgba('+rgb+','+(alpha*.10)+')');
+ g.addColorStop(1,'rgba('+rgb+',0)');
+ ctx.fillStyle=g;ctx.fillRect(-1,-1,2,2);ctx.restore();
+}
+function vaporDraw359(ctx,cx,cy,r,color,zone,t){
+ const i=Math.max(0,['rouge','orange','vert','bleu'].indexOf(zone)), p=vapor359[i], k=r/84, rgb=color.join(',');
+ ctx.save();ctx.globalCompositeOperation='screen';
+ cloud359(ctx,cx,cy,r*1.37,r*1.37,0,rgb,i===0?.24:.13);
+ for(let j=0;j<p.count;j++){
+  const age=(t*p.speed+j/p.count)%1,base=j*GOLD;
+  let a=base+Math.sin(age*5+j)*p.twist;
+  if(i===1)a+=age*1.8+t*.24;
+  if(i===0)a+=Math.sin(t*.22+j)*.22;
+  if(i===2)a=base+t*.08;
+  const pulse=i===3?1+.11*Math.sin(t*3+j%4):i===1?1+.08*Math.sin(t*1.7+base*3):1;
+  const d=r*.73+age*p.extent*k*pulse;
+  const x=cx+Math.cos(a)*d,y=cy+Math.sin(a)*d,alpha=Math.sin(Math.PI*age)*p.opacity;
+  const dir=i===1?a+Math.PI/2:i===0?a+.7:a;
+  cloud359(ctx,x,y,p.width*k*(.5+age*.65),p.height*k*(.8+age*.5),dir,rgb,alpha);
+  cloud359(ctx,x,y,p.width*k*.72,p.height*k*.82,dir+.28,'216,237,249',alpha*.32);
+ }
+ ctx.restore();
+}
 const components = new Map();
 const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)');
 function colorOf(el) {
@@ -11789,8 +11824,9 @@ for (const [el, item] of components) {
 if (!el.isConnected)
 continue;
 const { canvas, ctx, color, index } = item;
-const w = el.clientWidth, h = el.clientHeight;
-if (w < 8 || h < 8)
+const main359=el.classList.contains('mur350-orb'), baseW=el.clientWidth,baseH=el.clientHeight;
+const w=baseW*(main359?1.9:1),h=baseH*(main359?1.9:1);
+if (baseW < 8 || baseH < 8)
 continue;
 const dpr = Math.min(devicePixelRatio || 1, 2), cw = Math.round(w * dpr), ch = Math.round(h * dpr);
 if (canvas.width !== cw || canvas.height !== ch) {
@@ -11800,7 +11836,8 @@ canvas.height = ch;
 ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 ctx.clearRect(0, 0, w, h);
 const a = reduced?.matches ? .32 + index * .08 : t * .00042 + index * .23;
-const co = Math.cos(a), si = Math.sin(a), radius = Math.min(w, h) * .415, cx = w / 2, cy = h / 2;
+const co = Math.cos(a), si = Math.sin(a), radius = Math.min(baseW, baseH) * .415, cx = w / 2, cy = h / 2;
+if(main359)vaporDraw359(ctx,cx,cy,radius,color,el.closest('.mur350-zone')?.dataset.v220Filter,reduced?.matches?3:t*.001);
 ctx.globalCompositeOperation = 'lighter';
 for (const p of el.classList.contains('mur350-orb')?mistPoints350:points) {
 const x = p.x * co - p.z * si, z = p.x * si + p.z * co;
@@ -14938,7 +14975,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  #breath .mur350-zone b{font-size:14px;}#breath .mur350-zone small{font-size:10px;color:#cee0eb;}
  #breath .mur350-line{width:65%;height:1px;background:linear-gradient(90deg,transparent,var(--v219-color),transparent);}
  #breath .mur350-orb.mur-v219-globe{position:relative;isolation:isolate;width:min(100%,clamp(74px,17dvh,155px))!important;height:auto!important;aspect-ratio:1;border:0!important;box-shadow:none!important;background:none!important;overflow:visible;}
- #breath .mur350-orb canvas{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;}
+ #breath .mur350-orb canvas{position:absolute!important;inset:-45%!important;width:190%!important;height:190%!important;max-width:none!important;max-height:none!important;z-index:2;pointer-events:none;}
+ #breath .mur350-zone{overflow:visible!important;}
+ #breath .mur350-zone>strong,#breath .mur350-zone>b,#breath .mur350-zone>small,#breath .mur350-zone>.mur350-recommend,#breath .mur350-line{position:relative;z-index:3;}
  #breath .mur350-mist{position:absolute;inset:10%;border-radius:50%;overflow:hidden;background:radial-gradient(ellipse at 50% 55%,color-mix(in srgb,var(--v219-color) 19%,transparent),transparent 70%);}
  #breath .mur350-mist::before,#breath .mur350-mist::after{content:'';position:absolute;inset:6%;border-radius:50%;background:radial-gradient(ellipse at 28% 55%,#e3faff70,transparent 40%),radial-gradient(ellipse at 65% 40%,color-mix(in srgb,var(--v219-color) 60%,transparent),transparent 52%),radial-gradient(ellipse at 70% 74%,#d9faff65,transparent 41%);filter:blur(8px);animation:mur350-breathe 8s ease-in-out infinite alternate;}
  #breath .mur350-mist::after{transform:rotate(100deg);animation-delay:-4s;opacity:.6;}
@@ -15054,7 +15093,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 ;(()=>{
  const st=document.createElement('style');st.id='mur-v358-clean-layout';
  st.textContent=`
- html body #breath.page.active:not(.mur-b154-fullscreen):not(.breath-immersive):not(.breath-voice-only) .mur-b152-controls.mur-v165-commands > .mur-b152-control,
+ html body #breath.page.active:not(.mur-b154-fullscreen):not(.breath-immersive):not(.breath-voice-only) .mur-b152-controls.mur-v165-commands > .mur-b152-control:not([data-b152="rhythm"]):not([data-b152="duration"]),
  html body #breath.page.active .mur-v219-screen:is([data-v222-view="rhythm"],[data-v222-view="free"]) :is(.mur-v219-intro,.mur-v219-group,.mur-v222-current-rhythm,.mur-v221-category,.mur-v220-selected),
  html body #breath.page.active .mur350-zones > .mur350-zone{
    border:0!important;background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;
