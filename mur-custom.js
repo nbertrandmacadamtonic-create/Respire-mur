@@ -14654,3 +14654,20 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  }
  `;document.head.append(st);
 })();
+
+/* V342 — Illustrations des exercices : traitement doux, sans toucher à Paniflex.
+   L'opacité est appliquée via le filtre pour conserver les fondus de la sphère. */
+;(()=>{
+ const id='mur-v342-exercise-art-soft';
+ if(document.getElementById(id))return;
+ const style=document.createElement('style');style.id=id;
+ style.textContent=`
+ html body #exercises #exerciseDetail #visualAsset,
+ html body #exercises #exerciseList img:not([id="exerciseCardFullImg"]):not([id="exerciseCardBackImg"]):not(#exerciseCardsLibrary *),
+ html body.mur-exsphere-fullscreen > .mur-exsphere-fs-overlay > img.mur-exsphere-fs-image,
+ html body.mur-exsphere-fullscreen > .mur-exsphere-stage.mur-exsphere-zoom > #visualAsset{
+   filter:saturate(.85) contrast(.95) opacity(.90)!important;
+ }
+ `;
+ (document.head||document.documentElement).appendChild(style);
+})();
