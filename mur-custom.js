@@ -14398,9 +14398,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  `;document.head.append(style);
  const points=[];
  // Distribution déterministe sur une sphère : hémisphère inférieur plus ouvert.
- for(let i=0;i<300;i++){
-  const y=1-2*(i+.5)/300,angle=i*2.3999632297;
-  if(y<0&&i%5!==0)continue;
+ for(let i=0;i<380;i++){
+  const y=1-2*(i+.5)/380,angle=i*2.3999632297;
+  if(y<0&&i%3!==0)continue;
   const radius=Math.sqrt(1-y*y);
   points.push({x:radius*Math.cos(angle),z:radius*Math.sin(angle),y});
  }
@@ -14432,7 +14432,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const x=mid+p.x*r,y=mid-p.y*r;
     if(p.z<0&&Math.hypot(x-mid,y-mid)<size*.405)continue;
     const front=p.z>=0;const low=p.y<0;
-    ctx.globalAlpha=(front ? .40+.60*p.z : .16)*(low ? .36 : 1);
+    ctx.globalAlpha=(front ? .40+.60*p.z : .16)*(low ? .48 : 1);
     ctx.fillStyle=item.color;ctx.shadowColor=item.color;ctx.shadowBlur=front?size*.025:0;
     ctx.beginPath();ctx.arc(x,y,Math.max(.55,size*.009*(front ? .75+.4*p.z : .65)),0,Math.PI*2);ctx.fill();
    }
@@ -14494,6 +14494,47 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){open(e);}},true);
   }
   bind();new MutationObserver(bind).observe(home,{childList:true,subtree:true});
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+})();
+
+/* V333 — Menu exercices compact, diamètre stable et densité renforcée. */
+;(()=>{
+ const st=document.createElement('style');st.id='mur-v333-exercise-fit';
+ st.textContent=`
+ body #exercises.active.mur287-visible #mur287-menu:has(.mur287-grid) .mur287-grid{gap:4px 10px!important;max-width:600px!important;margin:0 auto!important}
+ body #exercises.active #mur287-menu .mur287-grid .mur287-family.mur328-float{gap:2px!important;padding:1px!important;transform:none!important;scale:1!important;animation:none!important;transition:none!important}
+ body #exercises.active #mur287-menu .mur331-orb,body #exercises.active #mur287-menu .mur331-land,body #exercises.active #mur287-menu .mur331-orbit{transform:none!important;scale:1!important;animation:none!important;transition:none!important}
+ body #exercises.active #mur287-menu .mur287-grid .mur331-orb{width:min(100%,var(--mur333-diameter,105px))!important;height:auto!important;aspect-ratio:1!important}
+ body #exercises.active #mur287-menu .mur287-grid .mur328-name{font-size:clamp(13px,3.6vw,19px)!important;line-height:1.05!important}
+ body #exercises.active #mur287-menu .mur287-grid .mur328-action{font-size:12px!important;line-height:1.05!important}
+ body #exercises.active #mur287-menu .mur287-grid .mur328-sub{font-size:10px!important;line-height:1.1!important}
+ body #exercises.active #mur287-menu .mur287-grid .mur328-icon{width:18px!important;height:18px!important}
+ body #exercises.active #mur287-menu .mur309-paniflex.mur319-reward{min-height:0!important;padding:4px 8px!important;margin:4px auto 0!important}
+ body #exercises.active #mur287-menu .mur319-reward svg{width:42px!important;height:38px!important}
+ `;document.head.append(st);
+ function boot(){
+  const page=document.getElementById('exercises');if(!page)return;
+  let frame=0;
+  function fit(){
+   frame=0;
+   const root=document.getElementById('mur287-menu'),grid=root?.querySelector('.mur287-grid');
+   if(!grid||!page.classList.contains('active')||page.classList.contains('mur309-collection')||page.classList.contains('mur309-detail'))return;
+   const cards=[...grid.querySelectorAll('.mur328-float')];if(cards.length!==4)return;
+   const vv=window.visualViewport,nav=document.querySelector('.tabbar'),nr=nav?.getBoundingClientRect();
+   const bottom=vv?vv.offsetTop+vv.height:innerHeight;
+   const end=nr?.height>0&&nr.top>0?Math.min(bottom,nr.top):bottom;
+   const rows=getComputedStyle(grid).gridTemplateColumns.split(' ').length===4?1:2;
+   const gap=parseFloat(getComputedStyle(grid).rowGap)||0;
+   const reward=root.querySelector('.mur309-paniflex');
+   const extra=reward?reward.offsetHeight+10:0;
+   const overhead=Math.max(...cards.map(c=>c.offsetHeight-(c.querySelector('.mur331-orb')?.offsetHeight||0)));
+   const size=Math.max(35,Math.min(180,Math.floor((end-grid.getBoundingClientRect().top-extra-gap*(rows-1)-10)/rows-overhead)));
+   const val=size+'px';if(root.style.getPropertyValue('--mur333-diameter')!==val)root.style.setProperty('--mur333-diameter',val);
+  }
+  function schedule(){if(!frame)frame=requestAnimationFrame(fit);}
+  new MutationObserver(schedule).observe(page,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
+  window.addEventListener('resize',schedule);window.visualViewport?.addEventListener('resize',schedule);schedule();
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
