@@ -10438,7 +10438,7 @@ return;
 window.MUR_V215 = { version: 215, base: 214, feature: 'respiration-fingerprint-start-and-three-settings' };
 const ID = 'mur-v215-breath-fingerprint-cards';
 const fpSVG = '<svg viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 23c0-9 6-15 14-15s14 6 14 15"/><path d="M15 26v-3c0-6 4-10 9-10s9 4 9 10v5"/><path d="M20 30v-7a4 4 0 0 1 8 0v9"/><path d="M11 31v-7"/><path d="M16 35c3-4 3-7 3-11"/><path d="M24 22v8c0 6-2 10-5 13"/><path d="M32 34c-1 5-3 8-5 10"/><path d="M37 29c0 6-2 11-5 15"/></svg>';
-const labels = { rhythm: ['Rythme', 'Rhythm'], duration: ['Durée', 'Duration'], sound: ['Son', 'Sound'] };
+const labels = { rhythm: ['Séance guidée', 'Guided session'], duration: ['Durée', 'Duration'], sound: ['Son', 'Sound'] };
 const icons = {
 rhythm: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M2 8c3-3 5-3 8 0s5 3 8 0 3-2 4-2M2 14c3-3 5-3 8 0s5 3 8 0 3-2 4-2M2 20c3-3 5-3 8 0s5 3 8 0 3-2 4-2"/></svg>',
 duration: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 13V8m0 5 3 2M9 2h6"/></svg>',
@@ -12142,9 +12142,9 @@ ctx.save();
 ctx.globalCompositeOperation = 'lighter';
 const strength = .65 + depth * .35;
 const haze = ctx.createRadialGradient(x, y, r * .035, x, y, r * 1.85);
-haze.addColorStop(0, rgba(tint(color, .36), .35 * strength));
-haze.addColorStop(.20, rgba(color, .28 * strength));
-haze.addColorStop(.53, rgba(color, .10 * strength));
+haze.addColorStop(0, rgba(tint(color, .42), .47 * strength));
+haze.addColorStop(.20, rgba(color, .36 * strength));
+haze.addColorStop(.53, rgba(color, .135 * strength));
 haze.addColorStop(1, rgba(color, 0));
 ctx.fillStyle = haze;
 ctx.fillRect(x - r * 1.9, y - r * 1.9, r * 3.8, r * 3.8);
@@ -12155,8 +12155,8 @@ const ox = p.x * r * 1.12;
 const oy = p.y * r * 1.12;
 const dist = Math.hypot(ox, oy) / (r * 1.57);
 const feather = Math.max(.08, 1 - Math.pow(Math.min(1, dist), 1.75));
-ctx.globalAlpha = strength * (.45 + .46 * d) * feather;
-ctx.fillStyle = `rgb(${tint(color, .30 + .24 * d).join(',')})`;
+ctx.globalAlpha = Math.min(1, strength * (.59 + .46 * d) * feather);
+ctx.fillStyle = `rgb(${tint(color, .36 + .28 * d).join(',')})`;
 ctx.beginPath();
 ctx.arc(x + ox, y + oy, (.32 + .68 * d) * .65, 0, TAU);
 ctx.fill();
@@ -13247,7 +13247,7 @@ function image(paths,cls){const n=el('img',cls);n.alt='';n.decoding='async';let 
 function art(f){return image(['images/exercices/spheres/'+f[0]+'.webp',folder+f[0]+'.webp'],'mur287-art');}
 function show(key){selected=families.some(f=>f[0]===key)?key:null;signature='';sync();}
 function render(root){const english=en(),f=families.find(x=>x[0]===selected);const frag=document.createDocumentFragment();if(!f){const g=el('div','mur287-grid');for(const z of families){const b=el('button','mur287-family');b.type='button';b.dataset.family=z[0];b.style.setProperty('--zone',z[5]);b.setAttribute('aria-label',z[english?3:1]+' — '+z[english?4:2]);const pic=art(z);pic.alt=z[english?3:1];b.append(pic);if(english){const label=el('span','mur289-translation',z[3]+' — '+z[4]);b.append(label);}b.onclick=()=>show(z[0]);g.append(b);}frag.append(g);}else{const head=el('div','mur287-head'),back=el('button','mur287-back','‹');back.type='button';back.setAttribute('aria-label',english?'Back to families':'Retour aux familles');back.onclick=()=>show(null);const titles=el('div');const h=el('h3','',(english?'Exercises – ':'Exercices – ')+f[english?3:1]);h.style.color=f[5];titles.append(h,el('p','mur287-intro',f[english?4:2]));head.append(back,titles,el('span'));frag.append(head);const hero=el('div','mur287-hero');hero.append(art(f));frag.append(hero);const rows=el('div','mur287-rows');rows.style.setProperty('--zone',f[5]);const groups=typeof ZONES!=='undefined'?ZONES:[];const items=groups.find(z=>z.key===f[0])?.items||[];for(const key of items){const e=typeof EXERCISES!=='undefined'?EXERCISES[key]:null;if(!e)continue;const b=el('button','mur287-row');b.type='button';const label=el('span');let title=e.title,caption=e.caption;const native=$('exerciseList')?.querySelector(`[data-exercise-key="${key}"], [onclick="openExercise('${key}')"]`);if(native){title=native.querySelector('strong')?.textContent||title;caption=native.querySelector('small')?.textContent||caption;}label.append(el('strong','',title),el('small','',caption));b.append(image(e.files||[],'mur287-thumb'),label,el('b','','›'));b.onclick=()=>{if(typeof window.openExercise==='function')window.openExercise(key);schedule();};rows.append(b);}frag.append(rows);}root.replaceChildren(frag);}
-function sync(){const page=$('exercises'),list=$('exerciseList');if(!page||!list)return;let root=$('mur287-menu');if(!root){root=el('div');root.id='mur287-menu';list.insertAdjacentElement('beforebegin',root);}const active=page.classList.contains('active');if(!active&&activeBefore){selected=null;signature='';}activeBefore=active;const visible=active&&!page.classList.contains('exercise-detail-open')&&!page.classList.contains('exercise-immersive')&&!page.classList.contains('mur309-collection');if(page.classList.contains('mur287-visible')!==visible)page.classList.toggle('mur287-visible',visible);if(!visible)return;const sig=String(selected)+'|'+en();if(sig!==signature||!root.childElementCount){signature=sig;render(root);}markRecommended(root);}
+function sync(){const page=$('exercises'),list=$('exerciseList');if(!page||!list)return;let root=$('mur287-menu');if(!root){root=el('div');root.id='mur287-menu';list.insertAdjacentElement('beforebegin',root);}const active=page.classList.contains('active');if(!active&&activeBefore){selected=null;signature='';}activeBefore=active;const visible=active&&!page.classList.contains('exercise-detail-open')&&!page.classList.contains('exercise-immersive')&&!page.classList.contains('mur309-collection');if(page.classList.contains('mur287-visible')!==visible)page.classList.toggle('mur287-visible',visible);const mainMenu=visible&&selected===null;if(page.classList.contains('mur357-exercises-main')!==mainMenu)page.classList.toggle('mur357-exercises-main',mainMenu);if(!visible)return;const sig=String(selected)+'|'+en();if(sig!==signature||!root.childElementCount){signature=sig;render(root);}markRecommended(root);}
 function markRecommended(root){
  let record=null;try{record=window.MUR_RESULTS_PERSIST_V235?.resolve()?.record||JSON.parse(localStorage.getItem('murLastNeuro')||'null');}catch(_){}
  const z=record?.zone;const raw=String(typeof z==='string'?z:[z?.key,z?.name,z?.label].filter(Boolean).join(' ')).toLowerCase();
@@ -13504,7 +13504,8 @@ body #exercises:has(#mur287-menu) #exerciseList .zone-title{
 ;(()=>{
  'use strict';
  const css=document.createElement('style');css.id='mur-v305-exercise-back';css.textContent=`
- #exercises.active > .mur305-back-row{display:flex!important;align-items:center!important;justify-content:flex-start!important;position:relative!important;inset:auto!important;flex:none!important;width:100%!important;min-height:36px!important;margin:0 0 3px!important;padding:0 4px!important;box-sizing:border-box!important;background:transparent!important;border:0!important;box-shadow:none!important;}
+ #exercises.active.mur357-exercises-main > .mur305-back-row{display:none!important;}
+ #exercises.active:not(.mur357-exercises-main) > .mur305-back-row{display:flex!important;align-items:center!important;justify-content:flex-start!important;position:relative!important;inset:auto!important;flex:none!important;width:100%!important;min-height:36px!important;margin:0 0 3px!important;padding:0 4px!important;box-sizing:border-box!important;background:transparent!important;border:0!important;box-shadow:none!important;}
  #exercises > section.card .status > button[onclick="closeExercise()"],#exercises #exerciseDetail .exercise-image-close,#exercises #mur287-menu .mur287-back,#exercises #exerciseDetail .actions button[onclick="closeExercise()"]{display:none!important;visibility:hidden!important;pointer-events:none!important;}
  #mur287-menu .mur287-head{grid-template-columns:minmax(0,1fr)!important;}
  #mur287-menu .mur287-head > span:last-child{display:none!important;}
@@ -15047,4 +15048,34 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  #mur297-synth .mur354-detail .mur354-disclaimer{font-size:10px!important;opacity:.75;text-align:center;}
  @media(max-height:660px){#mur297-synth .mur354-number{font-size:28px;}#mur297-synth .mur354-section{gap:3px;padding-top:4px;}#mur297-synth .mur354-action{min-height:36px;padding:3px 6px;}}
  `;document.head.appendChild(st);
+})();
+
+/* V358 — Respiration sans cartouches et retour réservé aux sous-menus. */
+;(()=>{
+ const st=document.createElement('style');st.id='mur-v358-clean-layout';
+ st.textContent=`
+ html body #breath.page.active:not(.mur-b154-fullscreen):not(.breath-immersive):not(.breath-voice-only) .mur-b152-controls.mur-v165-commands > .mur-b152-control,
+ html body #breath.page.active .mur-v219-screen:is([data-v222-view="rhythm"],[data-v222-view="free"]) :is(.mur-v219-intro,.mur-v219-group,.mur-v222-current-rhythm,.mur-v221-category,.mur-v220-selected),
+ html body #breath.page.active .mur350-zones > .mur350-zone{
+   border:0!important;background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;
+ }
+ html body #breath.page.active .mur350-zones > .mur350-zone::before,
+ html body #breath.page.active .mur350-zones > .mur350-zone::after{content:none!important;display:none!important;}
+ html body #breath.mur-b152.page.active.mur-b152-settings:not(.mur-b154-fullscreen)>section.card:first-of-type:has(>.mur-v219-screen:is([data-v222-view="rhythm"],[data-v222-view="free"])){
+   border:0!important;box-shadow:none!important;
+ }
+ html body #breath.mur-b152.page.active:not(.mur-b152-settings):not(.mur-b154-fullscreen):not(.breath-immersive):not(.breath-voice-only)>section.card{
+   border:0!important;box-shadow:none!important;
+ }
+ html body #breath .mur-v219-screen[data-v222-view="rhythm"] .mur-v219-choice{
+   border:0!important;box-shadow:none!important;background:transparent!important;
+ }
+ html body #breath .mur-v219-screen[data-v222-view="rhythm"] .mur-v219-choice[aria-selected="true"]{
+   background:linear-gradient(90deg,#41e5ba22,transparent)!important;
+ }
+ html body #exercises#exercises.active.mur287-visible:not(.mur309-collection):not(.mur309-detail):not(.exercise-detail-open):not(.exercise-immersive):has(#mur287-menu .mur287-grid) :is(.mur305-back-row,.mur305-back,[data-mur345-back],[data-mur303-back]){
+   display:none!important;visibility:hidden!important;pointer-events:none!important;
+ }
+ `;
+ document.head.appendChild(st);
 })();
