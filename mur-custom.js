@@ -11149,31 +11149,29 @@ function layout(title, subtitle, body) {
 return `<header class="mur-v219-top"><span class="mur-v219-dot"></span><strong>${tr('Respirer', 'Breathe')}</strong></header>
       <h2 class="mur-v219-title">${title}</h2><div class="mur-v219-intro">${subtitle}</div>${tabs()}${body}`;
 }
-function renderRhythm() {
-const selected = DEF_RHYTHMS.find(r => r.id === state.selected) || DEF_RHYTHMS[0];
-const headings = [
-['calme', 'Calme', 'Calm', '#54bff1'],
-['sommeil', 'Sommeil', 'Sleep', '#ae98ef'],
-['focus', 'Concentration', 'Focus', '#37d7c3'],
-['energie', 'Énergie', 'Energy', '#e9bc65'],
-['recup', 'Récupération', 'Recovery', '#64c8da'],
-['rituels', 'Rituels', 'Rituals', '#78a8fa']
+const guidedZones350=[
+ ['rouge','Freiner','Slow down','Retrouver le calme','Find calm','#ff5057',['calme','frein','apaisement']],
+ ['orange','Réguler','Regulate','Apaiser la montée','Ease rising tension','#ffad32',['recuperation','ecrans','soir','rendezvous']],
+ ['vert','Entretenir','Maintain','Préserver l’équilibre','Maintain balance','#51e998',['365','equilibre','sommeil','coucher478']],
+ ['bleu','Activer','Activate','Retrouver de l’élan','Find momentum','#48baff',['boost','reveil','concentration']]
 ];
-const groupList = headings.map(([id, fr, english, color]) => {
-const sessions = DEF_RHYTHMS.filter(r => r.cat === id);
-const choices = sessions.map(r => `<button type="button" class="mur-v219-choice" data-v219-preset="${r.id}" aria-selected="${state.selected === r.id}" aria-pressed="${state.selected === r.id}">
-        ${iconGlobe(r.color)}<span><b>${button(...r.name)}</b><small>${button(...r.promise)}</small></span>
-        <span class="mur-v219-values"><span>${r.i} / ${r.hi ? `${r.hi} / ` : ''}${r.e}${r.ho ? ` / ${r.ho}` : ''}</span>
-        <span>${r.id === '365' ? tr('5 min × 3/j', '5 min × 3/day') : fmt(r.duration)}</span></span>
-      </button>`).join('');
-return `<section class="mur-v221-category" aria-label="${tr(fr, english)}" style="--v221-group-color:${color}">
-        <h3 class="mur-v221-category-head">${tr(fr, english)}<small>${sessions.length} ${tr('séances', 'sessions')}</small></h3>${choices}</section>`;
-}).join('');
-return layout(tr('Séances guidées', 'Guided sessions'), tr('14 séances, réunies sur une seule page. Faites défiler puis choisissez votre séance.', '14 sessions on one page. Scroll and choose your session.'), `<div class="mur-v221-session-list">${groupList}</div>
-       <p class="mur-v221-scroll-note">${tr('Objectifs recherchés, sans garantie de résultat. Respirez sans forcer ; en cas d’inconfort, revenez à un souffle naturel. Le Rituel 365 correspond à trois séances distinctes de cinq minutes par jour.', 'Intended outcomes, not guaranteed. Breathe comfortably; if you feel discomfort, return to your natural breathing. The 365 ritual consists of three separate five-minute sessions per day.')}</p>
-       <div class="mur-v221-action-bar"><div class="mur-v220-selected"><b>${tr('Séance choisie', 'Selected session')} : ${button(...selected.name)}</b>
-       <small>${button(...selected.promise)} · ${selected.i}${selected.hi ? '/' + selected.hi : ''}/${selected.e} · ${fmt(selected.duration)}</small></div>
-       <button type="button" class="mur-v219-action" data-v219-apply="rhythm">✓ ${tr('Choisir cette séance', 'Choose this session')}</button></div>`);
+function renderRhythm() {
+ const zone=guidedZones350.find(z=>z[0]===state.rhythmFilter);
+ if(!zone){
+   let recommended=null;try{recommended=JSON.parse(localStorage.getItem('murLastNeuro')||'null')?.zone?.key;}catch(_){}
+   const tiles=guidedZones350.map(z=>`<button type="button" class="mur350-zone" data-recommended="${recommended===z[0]}" data-v220-filter="${z[0]}" style="--v219-color:${z[5]}"><span class="mur350-orb mur-v219-globe" aria-hidden="true"><span class="mur350-mist"></span></span><strong>${tr(z[0].toUpperCase(),({rouge:'RED',orange:'ORANGE',vert:'GREEN',bleu:'BLUE'})[z[0]])}</strong><span class="mur350-line"></span><b>${tr(z[1],z[2])}</b><small>${tr(z[3],z[4])}</small>${recommended===z[0]?`<span class="mur350-recommend">${tr('Zone conseillée','Suggested zone')}</span>`:''}</button>`).join('');
+   return layout(tr('Séances guidées','Guided sessions'),tr('De quoi avez-vous besoin maintenant ?','What do you need right now?'),`<div class="mur350-zones">${tiles}</div>`);
+ }
+ const sessions=zone[6].map(id=>DEF_RHYTHMS.find(r=>r.id===id));
+ if(!sessions.some(r=>r.id===state.selected))state.selected=sessions[0].id;
+ const selected=sessions.find(r=>r.id===state.selected);
+ const choices=sessions.map(r=>`<button type="button" class="mur-v219-choice" data-v219-preset="${r.id}" aria-selected="${state.selected===r.id}" aria-pressed="${state.selected===r.id}">
+ ${iconGlobe(zone[5])}<span><b>${button(...r.name)}</b><small>${button(...r.promise)}</small></span>
+ <span class="mur-v219-values"><span>${r.i} / ${r.hi ? r.hi+' / ' : ''}${r.e}${r.ho ? ' / '+r.ho : ''}</span><span>${r.id==='365'?tr('5 min × 3/j','5 min × 3/day'):fmt(r.duration)}</span></span></button>`).join('');
+ return layout(tr(zone[1],zone[2]),tr(zone[3],zone[4]),`<div class="mur350-subhead"><button type="button" data-v220-filter="all" aria-label="${tr('Retour','Back')}">←</button><strong style="color:${zone[5]}">${sessions.length} ${tr('séances','sessions')}</strong></div>
+ <div class="mur-v221-session-list"><section class="mur-v221-category" style="--v221-group-color:${zone[5]}">${choices}</section></div>
+ <p class="mur-v221-scroll-note">${tr('Respirez sans forcer ; en cas d’inconfort, revenez à un souffle naturel.','Breathe comfortably; if you feel discomfort, return to your natural breathing.')}${zone[0]==='vert'?tr(' Le Rituel 365 correspond à trois séances distinctes de cinq minutes par jour.',' The 365 ritual consists of three separate five-minute sessions per day.'):''}</p>
+ <div class="mur-v221-action-bar"><div class="mur-v220-selected"><b>${tr('Séance choisie','Selected session')} : ${button(...selected.name)}</b><small>${button(...selected.promise)} · ${selected.i}${selected.hi?'/'+selected.hi:''}/${selected.e} · ${fmt(selected.duration)}</small></div><button type="button" class="mur-v219-action" data-v219-apply="rhythm">✓ ${tr('Choisir cette séance','Choose this session')}</button></div>`);
 }
 function updateSelectedInPlace() {
 const selected = DEF_RHYTHMS.find(r => r.id === state.selected) || DEF_RHYTHMS[0];
@@ -11419,6 +11417,7 @@ if (t.dataset.v219Nav) {
 e.preventDefault();
 const m = t.dataset.v219Nav;
 state.screen = m;
+if(m==='rhythm')state.rhythmFilter='all';
 syncState();
 page.dataset.murOption = m === 'free' ? 'duration' : m;
 render();
@@ -11426,12 +11425,11 @@ return;
 }
 if (t.dataset.v220Filter) {
 state.rhythmFilter = t.dataset.v220Filter;
-const group = DEF_RHYTHMS.filter(r => state.rhythmFilter === 'all' || r.cat === state.rhythmFilter);
+const group = guidedZones350.find(z=>z[0]===state.rhythmFilter)?.[6].map(id=>DEF_RHYTHMS.find(r=>r.id===id))||[];
 if (group.length && !group.some(r => r.id === state.selected))
 state.selected = group[0].id;
-const pos = panel.scrollTop;
 screen.innerHTML = renderRhythm();
-panel.scrollTop = pos;
+panel.scrollTop = 0;
 return;
 }
 if (t.dataset.v219Preset) {
@@ -11530,7 +11528,7 @@ enableWheelAudio();
 setWheelDuration(state.freeDuration + d, true);
 } });
 new MutationObserver(() => { if (page.classList.contains('mur-b152-settings'))
-render(); }).observe(page, { attributes: true, attributeFilter: ['class', 'data-mur-option'] });
+render(); else state.rhythmFilter='all'; }).observe(page, { attributes: true, attributeFilter: ['class', 'data-mur-option'] });
 new MutationObserver(() => { if (page.classList.contains('mur-b152-settings'))
 render(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
 window.addEventListener('mur-content-loaded', () => { if (page.classList.contains('mur-b152-settings'))
@@ -11733,6 +11731,7 @@ const points = Array.from({ length: COUNT }, (_, i) => {
 const y = 1 - 2 * (i + .5) / COUNT, r = Math.sqrt(Math.max(0, 1 - y * y)), a = i * GOLD;
 return { x: r * Math.cos(a), y, z: r * Math.sin(a) };
 });
+const mistPoints350=Array.from({length:860},(_,i)=>{const y=1-2*(i+.5)/860,r=Math.sqrt(1-y*y),a=i*GOLD;return {x:r*Math.cos(a),y,z:r*Math.sin(a)};});
 const components = new Map();
 const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)');
 function colorOf(el) {
@@ -11747,7 +11746,7 @@ return match.slice(1, 4).map(Number);
 return [71, 231, 173];
 }
 function mount() {
-const globes = page.querySelectorAll('.mur-v219-screen .mur-v221-session-list .mur-v219-choice .mur-v219-globe');
+const globes = page.querySelectorAll('.mur-v219-screen .mur-v221-session-list .mur-v219-choice .mur-v219-globe,.mur-v219-screen .mur350-orb');
 globes.forEach((el, index) => {
 if (components.has(el))
 return;
@@ -11803,7 +11802,7 @@ ctx.clearRect(0, 0, w, h);
 const a = reduced?.matches ? .32 + index * .08 : t * .00042 + index * .23;
 const co = Math.cos(a), si = Math.sin(a), radius = Math.min(w, h) * .415, cx = w / 2, cy = h / 2;
 ctx.globalCompositeOperation = 'lighter';
-for (const p of points) {
+for (const p of el.classList.contains('mur350-orb')?mistPoints350:points) {
 const x = p.x * co - p.z * si, z = p.x * si + p.z * co;
 const depth = (z + 1) * .5, perspective = 2.85 / (2.85 - z * .24);
 const r = Math.round(color[0] + (255 - color[0]) * (depth * .47));
@@ -14914,4 +14913,51 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  #mur291-now-page .mur349-now-bar>i{position:absolute;transform:translate(-50%,-50%);width:20px;height:20px;border-radius:50%;background:radial-gradient(circle,var(--mur-v185-zone) 0%,color-mix(in srgb,var(--mur-v185-zone) 75%,transparent) 28%,color-mix(in srgb,var(--mur-v185-zone) 22%,transparent) 65%,transparent 82%);box-shadow:0 0 9px 2px color-mix(in srgb,var(--mur-v185-zone) 60%,transparent),0 0 22px 5px color-mix(in srgb,var(--mur-v185-zone) 25%,transparent);filter:blur(.6px);pointer-events:none;}
  #mur291-now-page .mur349-now-ticks{width:100%;display:flex;justify-content:space-between;font-size:11px;color:#c5dbe7;}
  `;document.head.append(st);
+})();
+
+/* V350 — brume animée des quatre univers et rubans des quatre curseurs du test. */
+;(()=>{
+ const st=document.createElement('style');st.id='mur-v350-guided-and-now';
+ st.textContent=`
+ #breath .mur350-zones{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;align-content:center;flex:1 0 auto;}
+ #breath .mur350-zone{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;padding:3px 0;border:0;background:transparent;color:#effaff;cursor:pointer;min-width:0;}
+ #breath .mur350-zone strong{color:var(--v219-color);font-size:clamp(14px,4vw,20px);letter-spacing:.1em;font-weight:600;}
+ #breath .mur350-recommend{font-size:10px;color:var(--v219-color);line-height:1.1;}
+ #breath .mur350-zone b{font-size:14px;}#breath .mur350-zone small{font-size:10px;color:#cee0eb;}
+ #breath .mur350-line{width:65%;height:1px;background:linear-gradient(90deg,transparent,var(--v219-color),transparent);}
+ #breath .mur350-orb.mur-v219-globe{position:relative;isolation:isolate;width:min(100%,clamp(74px,17dvh,155px))!important;height:auto!important;aspect-ratio:1;border:0!important;box-shadow:none!important;background:none!important;overflow:visible;}
+ #breath .mur350-orb canvas{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;}
+ #breath .mur350-mist{position:absolute;inset:10%;border-radius:50%;overflow:hidden;background:radial-gradient(ellipse at 50% 55%,color-mix(in srgb,var(--v219-color) 19%,transparent),transparent 70%);}
+ #breath .mur350-mist::before,#breath .mur350-mist::after{content:'';position:absolute;inset:6%;border-radius:50%;background:radial-gradient(ellipse at 28% 55%,#e3faff70,transparent 40%),radial-gradient(ellipse at 65% 40%,color-mix(in srgb,var(--v219-color) 60%,transparent),transparent 52%),radial-gradient(ellipse at 70% 74%,#d9faff65,transparent 41%);filter:blur(8px);animation:mur350-breathe 8s ease-in-out infinite alternate;}
+ #breath .mur350-mist::after{transform:rotate(100deg);animation-delay:-4s;opacity:.6;}
+ @keyframes mur350-breathe{from{scale:.72;opacity:.55}to{scale:1.12;opacity:.9}}
+ #breath .mur350-subhead{display:flex;align-items:center;gap:10px;}
+ #breath .mur350-subhead button{width:38px;height:38px;background:#102b3c;border:1px solid #79bad366;color:#effaff;border-radius:10px;}
+ #breath .mur350-subhead~.mur-v221-session-list .mur-v221-category{padding:0!important;background:none!important;border:0!important;}
+ #breath .mur350-subhead~.mur-v221-session-list .mur-v219-choice{min-height:clamp(48px,7.5dvh,68px)!important;padding:6px!important;}
+ #breath .mur350-subhead~.mur-v221-action-bar{position:static!important;margin-top:auto!important;}
+ #tests #testNow .mur-now-v96-slider-wrap>.mur350-slider-ribbon{position:absolute;inset:0 15.5px;pointer-events:none;z-index:1;}
+ #tests #testNow .mur350-slider-ribbon svg{display:block!important;width:100%;height:100%;overflow:visible;}
+ #tests #testNow .mur-now-v96-slider-wrap:has(.mur350-slider-ribbon) input[type=range]{height:24px!important;background:transparent!important;border:0!important;box-shadow:none!important;opacity:1!important;}
+ #tests #testNow .mur-now-v96-slider-wrap:has(.mur350-slider-ribbon) input[type=range]::-webkit-slider-runnable-track{background:transparent!important;border:0!important;box-shadow:none!important;}
+ #tests #testNow .mur-now-v96-slider-wrap:has(.mur350-slider-ribbon) input[type=range]::-moz-range-track{background:transparent!important;border:0!important;box-shadow:none!important;}
+ #tests #testNow .mur-now-v96-slider-wrap:has(.mur350-slider-ribbon) .mur-now-v96-thumb{top:var(--mur350-y,50%)!important;}
+ @media(max-height:690px){#breath .mur350-orb.mur-v219-globe{width:min(100%,clamp(65px,14dvh,110px))!important;}}
+ @media(prefers-reduced-motion:reduce){#breath .mur350-mist::before,#breath .mur350-mist::after{animation:none!important;}}
+ `;document.head.append(st);
+ function mount(){
+   const root=document.getElementById('testNow'),source=window.MUR_NEURO_RIBBON_V346;
+   if(!root||!source)return;
+   for(const [i,wrap] of [...root.querySelectorAll('.mur-now-v96-slider-wrap')].entries()){
+     if(wrap.querySelector('.mur350-slider-ribbon'))continue;
+     const input=wrap.querySelector('input[type=range]');if(!input)continue;
+     const ribbon=document.createElement('span');ribbon.className='mur350-slider-ribbon';ribbon.setAttribute('aria-hidden','true');
+     ribbon.innerHTML=source().replace(/murv346(?=gradient|fog|glow|glass)/g,'murv350slider'+i);
+     wrap.prepend(ribbon);
+     const update=()=>{const t=Math.max(0,Math.min(1,(Number(input.value)-Number(input.min||0))/(Number(input.max||4)-Number(input.min||0)||1)));const y=43-27*Math.exp(-Math.pow((t-.17)/.16,2))+13*Math.exp(-Math.pow((t-.43)/.12,2))-24*Math.exp(-Math.pow((t-.70)/.17,2))+6*Math.exp(-Math.pow((t-.89)/.07,2));let cy=y;try{const path=ribbon.querySelector('path[stroke-width="2.2"]'),length=path.getTotalLength();let lo=0,hi=length;for(let j=0;j<14;j++){const mid=(lo+hi)/2;if(path.getPointAtLength(mid).x<3+353*t)lo=mid;else hi=mid;}cy=path.getPointAtLength((lo+hi)/2).y;}catch(_){}wrap.style.setProperty('--mur350-y',(cy/58*100)+'%');};
+     input.addEventListener('input',update);input.addEventListener('change',update);update();
+   }
+ }
+ function boot(){mount();const root=document.getElementById('testNow');if(root)new MutationObserver(mount).observe(root,{childList:true,subtree:true});}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
