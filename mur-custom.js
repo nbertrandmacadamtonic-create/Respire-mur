@@ -14961,3 +14961,50 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  function boot(){mount();const root=document.getElementById('testNow');if(root)new MutationObserver(mount).observe(root,{childList:true,subtree:true});}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
+
+/* V351 — Simplification des écrans Respiration, sans modifier les séances. */
+;(()=>{
+ const st=document.createElement('style');st.id='mur-v351-breath-clean';
+ st.textContent=`
+ #breath .mur-v219-screen:is([data-v222-view="rhythm"],[data-v222-view="free"])>.mur-v219-modes{
+   display:none!important;
+ }
+ html body #breath.page.active:is(.mur-b154-fullscreen,.breath-immersive,.breath-voice-only) #phaseHint{
+   display:none!important;
+ }
+ html body #breath.page.active.breath-voice-only .mur-b153-intro-caption{
+   display:none!important;
+ }
+ `;document.head.appendChild(st);
+})();
+
+
+/* V352 — Conserver les consignes respiratoires utiles, sans messages sur le cercle. */
+;(()=>{
+ const style=document.createElement('style');style.id='mur-v352-breath-hints';
+ style.textContent=`
+ html body #breath.page.active:is(.mur-b154-fullscreen,.breath-immersive):not(.breath-voice-only) #phaseHint[data-mur352-useful="true"]{display:block!important;}
+ `;document.head.appendChild(style);
+ function boot(){
+   const page=document.getElementById('breath'),phase=document.getElementById('phaseText'),hint=document.getElementById('phaseHint');
+   if(!page||!phase||!hint)return;
+   function update(){
+     const en=/^en/i.test(document.documentElement.lang||'fr');
+     const label=phase.textContent.trim().toLowerCase();
+     let message='';
+     if(/^(inspirez|inspiration|inhale)\b/.test(label))message=en?'Inhale gently, without forcing.':'Inspirez sans forcer.';
+     else if(/^(expirez|expiration|exhale)\b/.test(label))message=en?'Let the air flow out.':'Laissez sortir l’air.';
+     const active=!page.classList.contains('breath-voice-only')&&(page.classList.contains('mur-b154-fullscreen')||page.classList.contains('breath-immersive'));
+     const show=String(active&&!!message);
+     if(hint.dataset.mur352Useful!==show)hint.dataset.mur352Useful=show;
+     if(active&&message&&hint.textContent!==message)hint.textContent=message;
+   }
+   const observer=new MutationObserver(update);
+   observer.observe(phase,{childList:true,characterData:true,subtree:true});
+   observer.observe(hint,{childList:true,characterData:true,subtree:true});
+   observer.observe(page,{attributes:true,attributeFilter:['class']});
+   observer.observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+   update();
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+})();
