@@ -11150,7 +11150,7 @@ return `<nav class="mur-v219-modes" aria-label="${tr('Réglages respiratoires', 
     </nav>`;
 }
 function layout(title, subtitle, body) {
-return `<header class="mur-v219-top"><span class="mur-v219-dot"></span><strong>${tr('Respirer', 'Breathe')}</strong></header>
+return `<header class="mur-v219-top"><span class="mur-v219-dot"><svg class="mur361-back-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><strong>${tr('Respirer', 'Breathe')}</strong></header>
       <h2 class="mur-v219-title">${title}</h2><div class="mur-v219-intro">${subtitle}</div>${tabs()}${body}`;
 }
 const guidedZones350=[
@@ -14151,6 +14151,10 @@ body #exercises:has(#mur287-menu) #exerciseList .zone-title{
    }else{
      const titles={neuro:t('NeuroFlex','NeuroFlex'),curve:t('Évolution','Progress'),zones:t('Mes zones','My zones'),practices:t('Mes pratiques','My practices'),history:t('Historique','History'),reminders:t('Suivi des rappels','Reminder tracking')};
      heading.innerHTML='<button type="button" class="m318-back" data-view="menu" aria-label="'+t('Retour à Mon évolution','Back to My progress')+'">‹ <span>'+t('Mon évolution','My progress')+'</span></button><div class="m317-kicker">'+t('MON PARCOURS','MY JOURNEY')+'</div><h2 tabindex="-1">'+titles[view]+'</h2>';
+     // V361 : placer les filtres dans l'en-tête visible de chaque sous-menu.
+     const periodBar=root.querySelector(':scope > .m317-periods'), periodDate=root.querySelector(':scope > .m317-date');
+     if(periodBar)heading.append(periodBar);
+     if(periodDate)heading.append(periodDate);
      if(view==='reminders')root.insertAdjacentHTML('beforeend',reminders(events,data));
      if(view==='zones'){const bar=cards[2].querySelector('.m317-bar');if(bar)bar.remove();cards[2].querySelector('.m317-zones').insertAdjacentHTML('beforebegin',donut(data));}
      if(view==='practices'){
@@ -15174,7 +15178,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   for(const id of ['exercises','stats','tests'])toggle($(id),'data-mur360-orb-back',usable&&p?.id===id);
   if(orb){const label=usable?(/^en/i.test(document.documentElement.lang)?'Back':'Retour'):(/^en/i.test(document.documentElement.lang)?'Back to home':"Retour à l’accueil");if(orb.getAttribute('aria-label')!==label)orb.setAttribute('aria-label',label);}
   const b=$('breath'),dot=b?.querySelector('.mur-v219-screen .mur-v219-dot');
-  const local=!!(p===b&&b.classList.contains('mur-b152-settings')&&!b.classList.contains('mur-b154-fullscreen')&&dot&&dot.getClientRects().length&&localTarget(b));
+  const local=!!(b?.classList.contains('active')&&b.classList.contains('mur-b152-settings')&&!b.classList.contains('mur-b154-fullscreen')&&dot&&dot.getClientRects().length&&localTarget(b));
   toggle(b,'data-mur360-local-back',local);toggle(dot,'data-mur360-back',local);
   if(local){dot.setAttribute('role','button');dot.tabIndex=0;dot.setAttribute('aria-label',/^en/i.test(document.documentElement.lang)?'Back':'Retour');}
  }
@@ -15187,4 +15191,35 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   window.addEventListener('resize',schedule);schedule();
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+})();
+
+/* V361 — filtres visibles dans les sous-pages, flèche dans la sphère guidée. */
+;(()=>{
+ const st=document.createElement('style');st.id='mur-v361-periods-guided';
+ st.textContent=`
+ html body #stats#stats #mur-v317-evolution-panel .m317-head>.m317-periods{
+   display:grid!important;visibility:visible!important;opacity:1!important;position:relative!important;
+   width:100%!important;box-sizing:border-box!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;
+   gap:4px!important;margin:7px 0 3px!important;flex:none!important;
+ }
+ html body #stats#stats #mur-v317-evolution-panel .m317-head>.m317-periods>button{
+   display:flex!important;align-items:center!important;justify-content:center!important;visibility:visible!important;opacity:1!important;
+   min-height:36px!important;font-size:12px!important;white-space:nowrap!important;pointer-events:auto!important;
+ }
+ html body #stats #mur-v317-evolution-panel .m317-head>.m317-date{display:block!important;visibility:visible!important;opacity:1!important;margin:2px 0 3px!important;}
+ #breath .mur361-back-arrow{display:none!important;}
+ html body #breath#breath.active.mur-b152-settings .mur-v219-screen[data-v222-view="rhythm"] .mur-v219-dot[data-mur360-back]{
+   position:relative!important;width:36px!important;height:36px!important;flex:0 0 36px!important;
+   border:0!important;background:radial-gradient(circle,#22bf8233,transparent 70%)!important;
+   box-shadow:none!important;overflow:visible!important;
+ }
+ html body #breath#breath .mur-v219-screen[data-v222-view="rhythm"] .mur-v219-dot[data-mur360-back]::after{content:none!important;display:none!important;}
+ html body #breath#breath .mur-v219-screen[data-v222-view="rhythm"] .mur-v219-dot[data-mur360-back]>.mur361-back-arrow{
+   display:block!important;position:absolute!important;width:17px!important;height:17px!important;top:50%!important;left:50%!important;transform:translate(-50%,-50%)!important;
+   z-index:12!important;filter:drop-shadow(0 0 2px #062232)!important;pointer-events:none!important;
+ }
+ html body #breath#breath.active.mur-b152-settings[data-mur360-local-back]:has(.mur-v219-screen[data-v222-view="rhythm"])>.mur-b152-close,
+ html body #breath#breath.active.mur-b152-settings[data-mur360-local-back] .mur350-subhead>button{display:none!important;visibility:hidden!important;}
+ `;
+ document.head.appendChild(st);
 })();
