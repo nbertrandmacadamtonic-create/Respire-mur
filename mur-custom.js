@@ -14551,3 +14551,43 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  #mur297-synth .mur297-content>*,#mur291-now-page .mur291-content>*{flex-shrink:0!important;}
  `;document.head.append(st);
 })();
+
+/* V336 — Typographie commune des titres de page, sans toucher aux titres de cartes. */
+;(()=>{
+ const style=document.createElement('style');style.id='mur-v336-page-titles';
+ style.textContent=`
+ html body{
+  --mur336-title-size:clamp(21px,5.5vw,28px);
+  --mur336-title-weight:750;
+  --mur336-title-spacing:-.025em;
+ }
+ html body :is(.page,dialog,#testResultView) :is(
+  #home .home-title :is(h1,h2),
+  main.app .page .page-title :is(h1,h2),
+  #breath .mur-b152-title h2,
+  #breath .mur-v219-screen .mur-v219-title,
+  #tests #testsMenu .tests-menu-head h2,
+  #tests #testKis .test-page-status h2,
+  #tests #testNow .page-title h2,
+  #tests #testResultView .result-title h2,
+  #exercises #mur287-menu .mur287-head h3,
+  #exercises #exerciseDetail > h2,
+  #exercises #mur327-paniflex-title,
+  #stats #mur-v317-evolution-panel .m317-head h2,
+  #mur291-now-page .mur291-content > h2,
+  #mur297-synth .mur297-content > h2
+ ):where(:not(button *)){
+  font-family:inherit!important;
+  font-size:var(--mur336-title-size)!important;
+  font-weight:var(--mur336-title-weight)!important;
+  letter-spacing:var(--mur336-title-spacing)!important;
+  line-height:1.15!important;
+  font-style:normal!important;
+  text-transform:none!important;
+ }
+ @media(max-height:650px){
+  html body{--mur336-title-size:clamp(19px,5vw,24px)}
+ }
+ `;
+ document.head.append(style);
+})();
