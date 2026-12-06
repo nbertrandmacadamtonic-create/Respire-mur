@@ -14379,7 +14379,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  style.textContent=`
  #mur287-menu .mur328-orb.mur331-orb{animation:none!important;filter:none!important;position:relative;isolation:isolate}
  #mur287-menu .mur331-orb .mur328-orb-inner{display:none!important}
- #mur287-menu .mur331-land{position:absolute;inset:9%;width:82%;height:82%;object-fit:contain;pointer-events:none;background:transparent!important;border:0!important;box-shadow:none!important}
+ #mur287-menu .mur331-land{position:absolute;inset:9%;width:82%;height:82%;object-fit:contain;pointer-events:none;background:transparent!important;border:0!important;box-shadow:none!important;opacity:.75!important;filter:saturate(.75) contrast(.92)!important;-webkit-mask-image:radial-gradient(ellipse closest-side,black 87%,rgba(0,0,0,.85) 94%,transparent 100%);mask-image:radial-gradient(ellipse closest-side,black 87%,rgba(0,0,0,.85) 94%,transparent 100%)}
  #mur287-menu .mur331-orbit{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
  #mur287-menu .mur287-hero .mur331-orb{display:block;position:relative;width:clamp(70px,calc(var(--m296-space,60dvh)*.23),145px);aspect-ratio:1;isolation:isolate;flex:none}
  body #exercises.active.mur287-visible #mur287-menu .mur287-hero:has(.mur331-orb) .mur287-art{display:none!important;animation:none!important}
