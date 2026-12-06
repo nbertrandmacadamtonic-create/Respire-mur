@@ -14462,3 +14462,38 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
+
+/* V332 — Tableau de bord : accès direct à la synthèse NeuroFlex. */
+;(()=>{
+ const style=document.createElement('style');
+ style.textContent='#home .home-line-card[data-mur332]{cursor:pointer!important}#home .home-line-card[data-mur332]:focus-visible{outline:2px solid #82d9f3;outline-offset:3px}';
+ document.head.append(style);
+ function boot(){
+  const home=document.getElementById('home');
+  if(!home)return;
+  function bind(){
+   const card=home.querySelector('.home-line-card');
+   if(!card||card.dataset.mur332)return;
+   card.dataset.mur332='1';
+   card.setAttribute('role','button');card.tabIndex=0;
+   function label(){card.setAttribute('aria-label',/^en/i.test(document.documentElement.lang)?'Open NeuroFlex summary':'Ouvrir la synthèse NeuroFlex');}
+   label();new MutationObserver(label).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+   function open(e){
+    if(!home.classList.contains('active'))return;
+    e.preventDefault();e.stopPropagation();
+    if(typeof window.showPage==='function')window.showPage('tests');
+    else if(typeof window.switchPageDirect==='function')window.switchPageDirect('tests');
+    else return;
+    // Réutilise le parcours normal, y compris le verrouillage avant les deux tests.
+    requestAnimationFrame(()=>{
+     const result=document.getElementById('testMenuResult');
+     if(result&&!result.disabled&&result.getAttribute('aria-disabled')!=='true')result.click();
+    });
+   }
+   card.addEventListener('click',open,true);
+   card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){open(e);}},true);
+  }
+  bind();new MutationObserver(bind).observe(home,{childList:true,subtree:true});
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+})();
