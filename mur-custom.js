@@ -11159,6 +11159,26 @@ const guidedZones350=[
  ['vert','Entretenir','Maintain','Préserver l’équilibre','Maintain balance','#51e998',['365','equilibre','sommeil','coucher478']],
  ['bleu','Activer','Activate','Retrouver de l’élan','Find momentum','#48baff',['boost','reveil','concentration']]
 ];
+const notes362={
+calme:['Respiration lente à 6 cycles/min, adaptation courte pour faire une pause.','Slow breathing at 6 cycles/min, a brief adaptation for taking a break.','35623448','Laborde 2022'],
+frein:['Expiration prolongée pour retrouver le calme. La supériorité du 3/8 reste incertaine ; ne forcez pas.','Extended exhalation for settling down. Superiority of 3/8 is uncertain; do not force.','38507210','Meehan 2024'],
+apaisement:['Le 4/6 s’inspire de la respiration lente, étudiée pour la variabilité cardiaque et la détente.','4/6 draws on slow breathing, studied for heart rate variability and relaxation.','35623448','Laborde 2022'],
+sommeil:['Le souffle lent avant le coucher a été étudié pour le sommeil ; les 8 minutes sont une adaptation M.U.R.','Slow breathing before bed has been studied for sleep; 8 minutes is a M.U.R. adaptation.','25234581','Tsai 2015'],
+soir:['Rituel de transition inspiré de la respiration lente, étudiée pour la régulation du stress perçu.','A transition ritual inspired by slow breathing, studied for perceived stress regulation.','https://www.nature.com/articles/s41598-022-27247-y','Fincham 2023'],
+coucher478:['Inspiré du pranayama et popularisé par Andrew Weil. Des effets cardiovasculaires immédiats sont étudiés, pas un effet garanti sur le sommeil. Ne forcez jamais la pause.','Inspired by pranayama and popularised by Andrew Weil. Immediate cardiovascular effects have been studied, not guaranteed sleep benefits. Never force the hold.','35822447','Étude 2022'],
+equilibre:['Inspiré de la respiration de résonance : 6 cycles/min favorisent les oscillations cardiorespiratoires ; le rythme optimal est individuel.','Inspired by resonance breathing: 6 cycles/min can support cardiorespiratory oscillations; optimal rate varies.','25101026','Lehrer 2014'],
+concentration:['Le souffle régulier sert d’ancrage attentionnel. Des études sur la respiration diaphragmatique suggèrent un intérêt pour l’attention, sans validation de ce rythme exact.','Steady breathing anchors attention. Diaphragmatic breathing research suggests attention benefits, without validating this exact pattern.','28626434','Ma 2017'],
+boost:['Adaptation M.U.R. 5/2 pour accompagner une reprise d’activité. Son effet stimulant spécifique n’est pas démontré. Arrêtez si vertige.','M.U.R. 5/2 adaptation to accompany activity. Its specific stimulating effect is unproven. Stop if dizzy.','38507210','Meehan 2024'],
+reveil:['Respiration lente régulière inspirée de la cohérence cardiaque : transition douce vers l’activité, sans effet stimulant spécifique démontré.','Steady slow breathing inspired by cardiac coherence: gentle transition to activity, with no proven specific stimulating effect.','25101026','Lehrer 2014'],
+recuperation:['Adaptation 4/6 pour une pause après l’effort, une fois le souffle confortable. Ne ralentissez pas de force.','4/6 adaptation for a post-exercise pause once breathing is comfortable. Do not force slowing.','35623448','Laborde 2022'],
+ecrans:['Pause M.U.R. inspirée de la respiration lente : quitter l’écran et recentrer son attention. L’effet sur la fatigue numérique reste non établi.','M.U.R. break inspired by slow breathing: leave the screen and refocus. Effects on digital fatigue are unproven.','28626434','Ma 2017'],
+'365':['Méthode popularisée par David O’Hare : 3 séances par jour, 6 cycles/min et 5 minutes par séance.','Method popularised by David O’Hare: 3 daily sessions, 6 cycles/min and 5 minutes per session.','https://www.ulaval.ca/mon-equilibre-ul/mes-habitudes-de-vie/coherence-cardiaque','Université Laval'],
+rendezvous:['Courte adaptation du 5/5 avant une situation sollicitante. La respiration lente est étudiée pour le stress ; ces deux minutes ne sont pas spécifiquement validées.','Brief 5/5 adaptation before demanding situations. Slow breathing is studied for stress; these exact two minutes are not validated.','https://www.nature.com/articles/s41598-022-27247-y','Fincham 2023']
+};
+function note362(r){
+ const n=notes362[r.id],url=n[2].startsWith('https:')?n[2]:'https://pubmed.ncbi.nlm.nih.gov/'+n[2]+'/';
+ return '<aside class="mur362-breath-note"><b>'+tr('Comprendre cette respiration','Understanding this breathing pattern')+'</b><p>'+tr(n[0],n[1])+'</p><a href="'+url+'" target="_blank" rel="noopener noreferrer">'+n[3]+' ↗</a></aside>';
+}
 function renderRhythm() {
  const zone=guidedZones350.find(z=>z[0]===state.rhythmFilter);
  if(!zone){
@@ -11175,7 +11195,7 @@ function renderRhythm() {
  return layout(tr(zone[1],zone[2]),tr(zone[3],zone[4]),`<div class="mur350-subhead"><button type="button" data-v220-filter="all" aria-label="${tr('Retour','Back')}">←</button><strong style="color:${zone[5]}">${sessions.length} ${tr('séances','sessions')}</strong></div>
  <div class="mur-v221-session-list"><section class="mur-v221-category" style="--v221-group-color:${zone[5]}">${choices}</section></div>
  <p class="mur-v221-scroll-note">${tr('Respirez sans forcer ; en cas d’inconfort, revenez à un souffle naturel.','Breathe comfortably; if you feel discomfort, return to your natural breathing.')}${zone[0]==='vert'?tr(' Le Rituel 365 correspond à trois séances distinctes de cinq minutes par jour.',' The 365 ritual consists of three separate five-minute sessions per day.'):''}</p>
- <div class="mur-v221-action-bar"><div class="mur-v220-selected"><b>${tr('Séance choisie','Selected session')} : ${button(...selected.name)}</b><small>${button(...selected.promise)} · ${selected.i}${selected.hi?'/'+selected.hi:''}/${selected.e} · ${fmt(selected.duration)}</small></div><button type="button" class="mur-v219-action" data-v219-apply="rhythm">✓ ${tr('Choisir cette séance','Choose this session')}</button></div>`);
+ <div class="mur-v221-action-bar"><div class="mur-v220-selected"><b>${tr('Séance choisie','Selected session')} : ${button(...selected.name)}</b><small>${button(...selected.promise)} · ${selected.i}${selected.hi?'/'+selected.hi:''}/${selected.e} · ${fmt(selected.duration)}</small></div>${note362(selected)}<button type="button" class="mur-v219-action" data-v219-apply="rhythm">✓ ${tr('Choisir cette séance','Choose this session')}</button></div>`);
 }
 function updateSelectedInPlace() {
 const selected = DEF_RHYTHMS.find(r => r.id === state.selected) || DEF_RHYTHMS[0];
@@ -11184,6 +11204,7 @@ const on = button.dataset.v219Preset === selected.id;
 button.setAttribute('aria-selected', String(on));
 button.setAttribute('aria-pressed', String(on));
 });
+const note=screen.querySelector('.mur362-breath-note');if(note)note.outerHTML=note362(selected);
 const box = screen.querySelector('.mur-v220-selected');
 if (box) {
 const title = box.querySelector('b');
@@ -13003,6 +13024,9 @@ function openSynth297(btn,fromHome=false){
  front.append(hero);
  const zoneNames={bleu:['Bleue','Blue'],vert:['Verte','Green'],orange:['Orange','Orange'],rouge:['Rouge','Red']};const zoneName=zoneNames[z.key]?.[+english]||z.name;
  const zoneLine=make('strong','mur297-zone',tr('Zone ','Zone ')+zoneName);zoneLine.style.color=c;front.append(zoneLine);
+ const strong362=z.key==='rouge'?tr('Rouge fort','Strong red'):z.key==='bleu'?tr('Bleu fort','Strong blue'):null;
+ const badge362=()=>{const b=make('span','mur362-zone-badge',strong362);b.style.setProperty('--badge-accent',c);return b;};
+ if(strong362)front.append(badge362());
  const gauge=make('div','mur297-gauge');gauge.setAttribute('role','img');gauge.setAttribute('aria-label',tr('Score NeuroFlex ','NeuroFlex score ')+fmt(sc));const bar=make('div','mur297-bar');
  const ribbon=window.MUR_NEURO_RIBBON_V346?.();
  const marker=make('i','');
@@ -13023,7 +13047,7 @@ function openSynth297(btn,fromHome=false){
  rouge:['Freiner','Slow down','Activation forte : privilégier le retour au calme.','High activation: prioritise calming down.']
  };
  const st354=states354[z.key]||['','','',''];
- const top=make('section','mur354-score');top.append(make('strong','mur354-number',fmt(sc)),make('b','mur354-zone',tr('Zone ','Zone ')+zoneName+(st354[0]?' · '+st354[+english]:'')),make('p','',st354[english?3:2]));reverse.append(top);
+ const top=make('section','mur354-score');top.append(make('strong','mur354-number',fmt(sc)),make('b','mur354-zone',tr('Zone ','Zone ')+zoneName+(st354[0]?' · '+st354[+english]:'')),make('p','',st354[english?3:2]));if(strong362)top.append(badge362());reverse.append(top);
  const heading354=(fr,eng)=>make('h3','mur354-heading',tr(fr,eng));
  const parts=make('section','mur354-section');parts.append(heading354('01 — Les composantes de votre score','01 — Your score components'));
  const pair=make('div','mur354-pair');
@@ -13119,6 +13143,20 @@ nowBody: [
  const intro=document.createElement('p');intro.textContent=english?'Your four self-reported indicators at the time of the test. The centre represents lower activation, the outside higher activation; further out is not necessarily better.':'Vos quatre indicateurs ressentis au moment du test. Le centre représente une activation plus basse, la périphérie une activation plus élevée : plus loin ne signifie pas nécessairement mieux.';reverse.append(intro);
  const map={energy:'nowEnergy',breath:'nowBreath',mind:'nowMind',body:'nowBody'};
  order.forEach((k,i)=>{const row=document.createElement('div');row.className='mur293-explanation';const img=chart.querySelectorAll('.mur276-axis img')[i]?.cloneNode(true);if(img)row.append(img);const info=document.createElement('div'), label=document.createElement('strong'), detail=document.createElement('span');const v=lv?.[k], valid=Number.isInteger(v)&&v>=0&&v<=4, item=valid?descriptions[map[k]][v]:null;label.textContent=names[k][+english]+(valid?' · '+(v+1)+'/5':'');if(valid)label.style.color=levelsColors[v];detail.textContent=item?item[english?2:0]+' — '+item[english?3:1]:(english?'Answer unavailable':'Réponse indisponible');info.append(label,detail);if(valid){const meter=document.createElement('div');meter.className='mur299-meter';meter.setAttribute('role','img');meter.setAttribute('aria-label',(v+1)+'/5');for(let j=0;j<5;j++){const seg=document.createElement('i');seg.style.setProperty('--segment',levelsColors[j]);seg.classList.toggle('filled',j<=v);if(j===v)seg.classList.add('current');meter.append(seg);}info.append(meter);}row.style.setProperty('--m299-accent',valid?levelsColors[v]:'#8baabd');row.append(info);reverse.append(row);});
+ const score362=Number.isFinite(current?.score)?current.score:null;
+ const zone362=current?.zone?.key||(score362===null?null:score362<=-22?'bleu':score362>=28?'rouge':score362>=10?'orange':'vert');
+ const explain362={
+ rouge:['Rouge — Freiner','Vos réponses indiquent une activation élevée. Réduisez les sollicitations et laissez revenir un souffle naturel.','Red — Slow down','Your answers suggest high activation. Reduce demands and let natural breathing return.'],
+ orange:['Orange — Réguler','Vos réponses indiquent une montée de l’activation. Une pause confortable peut aider à retrouver un rythme disponible.','Orange — Regulate','Your answers suggest rising activation. A comfortable break may help restore balance.'],
+ vert:['Vert — Entretenir','Votre score global reste intermédiaire. Des réponses opposées peuvent se compenser : observez chaque indicateur.','Green — Maintain','Your overall score is intermediate. Opposing answers can offset each other: consider each indicator.'],
+ bleu:['Bleu — Activer','Vos réponses indiquent une activation basse. Reprenez doucement une activité adaptée à votre énergie.','Blue — Activate','Your answers suggest low activation. Gently resume activity suited to your energy.']
+ };
+ const explain=explain362[zone362];
+ if(explain){
+ const panel=document.createElement('section');panel.className='mur362-now-zone';panel.style.setProperty('--badge-accent',color(current?.zone?.color,({rouge:'#ff5864',orange:'#ffa53f',vert:'#55e999',bleu:'#3b96f7'})[zone362]));
+ const h=document.createElement('strong'),t=document.createElement('p');h.textContent=(score362===null?'':fmt(score362)+' · ')+explain[english?2:0];t.textContent=explain[english?3:1];panel.append(h,t);reverse.prepend(panel);
+ }
+ intro.textContent=english?'Each answer ranges from 1 (low activation) to 5 (high). Together they determine the score: a self-report, not a diagnosis.':'Chaque réponse va de 1 (activation basse) à 5 (activation haute). Ensemble elles déterminent le score : un ressenti, pas un diagnostic.';
  const visual=document.createElement('div');visual.className='mur293-visual';visual.append(front,reverse);
  const flip=document.createElement('button');flip.type='button';flip.className='mur293-flip';
  let verso=false,busy=false;const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -15222,4 +15260,38 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  html body #breath#breath.active.mur-b152-settings[data-mur360-local-back] .mur350-subhead>button{display:none!important;visibility:hidden!important;}
  `;
  document.head.appendChild(st);
+})();
+
+// V362 — stabilité ciblée et documentation.
+;(()=>{
+ const st=document.createElement('style');st.id='mur-v362-layout';
+ st.textContent=`
+ html:has(#mur297-synth[open]),body:has(#mur297-synth[open]){overflow:hidden!important;overscroll-behavior:none!important;}
+ #mur297-synth[open]{overscroll-behavior:none!important;overflow:hidden!important;}
+ #mur297-synth .mur297-content{overscroll-behavior:none!important;overflow-x:hidden!important;overflow-y:auto!important;gap:clamp(4px,1dvh,10px)!important;padding:4px 2px 6px!important;}
+ #mur297-synth:not(.mur340-verso) .mur284-main{height:clamp(125px,29dvh,255px)!important;}
+ #mur297-synth .mur297-front{gap:5px!important;}
+ #mur297-synth .mur362-zone-badge,#mur291-now-page .mur362-now-zone{color:var(--badge-accent);border:1px solid color-mix(in srgb,var(--badge-accent) 60%,transparent);background:#102b3b9c;border-radius:10px;}
+ #mur297-synth .mur362-zone-badge{font-size:11px;font-weight:700;padding:3px 12px;line-height:1.2;align-self:center;}
+ #mur291-now-page .mur362-now-zone{padding:7px 9px;display:grid;gap:3px;}
+ #mur291-now-page .mur362-now-zone p{padding:0!important;margin:0!important;font-size:12px!important;line-height:1.3!important;}
+ #mur291-now-page .mur293-explanation{padding:5px 7px!important;gap:6px!important;}
+ #mur291-now-page .mur293-reverse{gap:5px!important;}
+ #mur291-now-page .mur291-content{overscroll-behavior:none!important;gap:7px!important;padding:4px 2px 6px!important;}
+ #breath .mur350-subhead~.mur-v221-action-bar{position:static!important;padding:2px 0!important;margin-top:0!important;gap:4px!important;}
+ #breath .mur362-breath-note{border-left:2px solid #75c8dc77;padding:5px 8px;background:#091e2c66;font-size:12px;line-height:1.25;color:#dceef7;}
+ #breath .mur362-breath-note b{display:block;color:#aee5f1;font-size:12px;}
+ #breath .mur362-breath-note p{margin:3px 0!important;font-size:12px!important;line-height:1.25!important;}
+ #breath .mur362-breath-note a{color:#a9dbe9;font-size:10px;text-decoration:underline;}
+ #breath .mur-v219-screen:has(.mur362-breath-note) .mur-v219-choice{min-height:42px!important;padding:3px 6px!important;}
+ #breath .mur-v219-screen:has(.mur362-breath-note) .mur-v221-category{gap:3px!important;}
+ #breath .mur-v219-screen:has(.mur362-breath-note) .mur-v221-scroll-note{font-size:10px!important;margin:2px 0!important;}
+ #breath .mur-v219-screen:has(.mur362-breath-note) .mur-v220-selected{padding:3px 4px!important;}
+ @media(max-height:660px){#mur297-synth .mur354-action{min-height:32px!important;}#mur297-synth .mur354-section{gap:3px!important;padding-top:3px!important;}#mur297-synth .mur354-detail:not([hidden]){gap:4px!important;}}
+ `;document.head.appendChild(st);
+ document.addEventListener('touchmove',e=>{
+  const page=e.target.closest?.('#mur297-synth[open]');if(!page||e.touches.length!==1||!e.cancelable)return;
+  const c=page.querySelector('.mur297-content');
+  if(c&&c.scrollHeight<=c.clientHeight+2)e.preventDefault();
+ },{passive:false});
 })();
