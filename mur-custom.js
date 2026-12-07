@@ -14159,23 +14159,20 @@ body #exercises:has(#mur287-menu) #exerciseList .zone-title{
    }).join('');
    return '<section class="m317-card m324-reminders" data-section="reminders"><div class="m324-grid">'+charts+'</div><p class="m317-note">'+t('Réponses personnelles de 1 à 5 · 12 dernières par thème sur la période. Ni mesure physiologique ni diagnostic.','Personal responses from 1 to 5 · latest 12 per theme in the period. Not a physiological measurement or diagnosis.')+'</p></section>';
  }
- // V369 : une nouvelle réponse au rappel ouvre directement son suivi.
- // Le journal est celui déjà utilisé par les quatre graphiques ; aucune écriture.
- let reminderWatermark=0,reminderUser=null;
- function reminderDestination(events){
-   const uid=window.MURCloud?.getUser?.()?.id||'guest';
-   const latest=events.at(-1)?.ts||0;
-   if(uid!==reminderUser){reminderUser=uid;reminderWatermark=latest;return false;}
-   if(latest<=reminderWatermark)return false;
-   reminderWatermark=latest;
-   const age=Date.now()-latest;
-   return age>=-1000&&age<=15000;
+ // V374 : seule une validation locale demande le sous-menu Suivi des rappels.
+ // La demande reste disponible jusqu'à l'activation effective de Statistiques.
+ function reminderDestination(){
+   const request=window.__murReminderDestinationV374;
+   if(!request)return false;
+   delete window.__murReminderDestinationV374;
+   const age=Date.now()-request.createdAt;
+   return Number.isFinite(age)&&age>=0&&age<=15000;
  }
  function render(force=false){
    const page=$('stats');if(!page||!page.classList.contains('active'))return;
    let root=$(rootId);
    const events=reminderEvents();
-   if(reminderDestination(events)){view='reminders';force=true;resetStatsPosition();}
+   if(reminderDestination()){view='reminders';force=true;resetStatsPosition();}
    const raw=history(),data=aggregate(raw,period),signature=JSON.stringify([period,lang(),data.start,raw,all,limit,selected,view,events]);
    if(!force&&root&&signature===lastSignature)return;
    if(!root){
@@ -14320,8 +14317,6 @@ body #exercises:has(#mur287-menu) #exerciseList .zone-title{
  @media(min-width:700px){#stats #mur-v317-evolution-panel{max-width:760px;margin:0 auto;width:100%;grid-template-columns:repeat(2,minmax(0,1fr))}#stats .m317-head,#stats .m317-periods,#stats .m317-date,#stats #mur317-curve,#stats .m317-card:last-child{grid-column:1/-1}#stats .m317-hero{grid-column:1/-1}}
  `;
    document.head.appendChild(style);
-   // Les réponses déjà présentes au démarrage ne déclenchent pas de redirection.
-   reminderDestination(reminderEvents());
    page.addEventListener('click',e=>{
      const root=$(rootId);if(!root?.contains(e.target))return;
      const b=e.target.closest('[data-view],[data-period],[data-point],[data-all],[data-more]');if(!b)return;
@@ -14338,15 +14333,11 @@ body #exercises:has(#mur287-menu) #exerciseList .zone-title{
    page.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.hasAttribute('data-point')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
    new MutationObserver(m=>{if(m.some(x=>x.type==='attributes'&&x.target===page)){if(!page.classList.contains('active')){view='menu';lastSignature='';}else if(!$(rootId)||!lastSignature){resetStatsPosition();}}if(m.some(x=>x.type==='attributes'&&x.target===page||!$(rootId)?.contains(x.target)))schedule()}).observe(page,{attributes:true,attributeFilter:['class'],childList:true,subtree:true});
    new MutationObserver(schedule).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
-   // V373 : destination explicite après validation du questionnaire.
-   window.addEventListener('mur:daily-answer-saved',()=>{
-     view='reminders';lastSignature='';render(true);resetStatsPosition();schedule();
-   });
+   // Les notifications signalent la fin de la validation, sans simuler de clic.
+   window.addEventListener('mur:daily-answer-saved',()=>{render(true);schedule();});
    window.addEventListener('storage',schedule);
    // Relecture légère uniquement pendant l'affichage (y compris après une synchro).
    setInterval(()=>{
-     const uid=window.MURCloud?.getUser?.()?.id||'guest';
-     if(uid!==reminderUser)reminderDestination(reminderEvents());
      if(page.classList.contains('active'))schedule();
    },1200);
    if(typeof openStatsTrendPanel==='function'){
