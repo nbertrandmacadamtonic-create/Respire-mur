@@ -14929,7 +14929,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  const backLabel=/^(?:retour(?:\s+(?:à|au|aux|vers|en)\b.*)?|back(?:\s+to\b.*)?|go back|revenir(?:\s+à\b.*)?)$/i;
  const arrowLabel=/^[←‹❮⟵⬅]\s*(?:retour|back)?$/i;
  function apply(el){
-   if(!el.matches?.(control)||el.id==='stopBreathBtn'||el.matches('.mur-b154-exit,.mur-section-brand-orb'))return;
+   if(!el.matches?.(control)||el.id==='stopBreathBtn'||el.matches('.mur-b154-exit,.mur-section-brand-orb,.mur-v219-dot'))return;
    const label=(el.getAttribute('aria-label')||el.getAttribute('title')||'').trim();
    const content=(el.textContent||'').trim();
    const match=el.matches(known)||backLabel.test(label)||backLabel.test(content)||(!label&&arrowLabel.test(content)&&!el.closest('[aria-roledescription="carousel"],.carousel')&&!/(?:prev|previous|slide|carousel)/i.test(el.id+' '+el.className));
@@ -15363,4 +15363,33 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  html body #breath .mur-v219-dot[data-mur360-back]::after{font-size:16px!important;}
 
  `;document.head.appendChild(st);
+})();
+
+// V366 — un seul retour visible par niveau de navigation.
+;(()=>{
+ const st=document.createElement('style');st.id='mur-v366-single-return';
+ st.textContent=`
+ html body #exercises#exercises.active[data-mur360-orb-back] > .mur305-back-row,
+ html body #exercises#exercises.active[data-mur360-orb-back] .mur305-back,
+ html body #stats#stats.active[data-mur360-orb-back] #mur-v317-evolution-panel .m318-back,
+ html body #tests#tests.active[data-mur360-orb-back] #testsBackBtn,
+ html body #breath#breath.active[data-mur360-local-back] > .mur-b152-close,
+ html body #breath#breath.active[data-mur360-local-back] .mur350-subhead>button{
+ display:none!important;visibility:hidden!important;pointer-events:none!important;
+ }
+ html body .app:has(#breath.active[data-mur360-local-back]) > .top .brand .mur-section-brand-orb{
+ display:none!important;
+ }
+ /* La sphère locale conserve ses propres points et sa flèche, jamais le fond de secours. */
+ html body #breath .mur-v219-dot[data-mur360-back]{
+ cursor:pointer!important;
+ }
+ html body #breath .mur-v219-dot[data-mur360-back] > canvas{display:block!important;}
+ `;
+ document.head.appendChild(st);
+ // Nettoyage d'un éventuel marquage hérité, sans toucher aux écouteurs natifs.
+ function clean(){
+ document.querySelectorAll('.mur-v219-dot[data-mur345-back],.mur-section-brand-orb[data-mur345-back]').forEach(el=>el.removeAttribute('data-mur345-back'));
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',clean,{once:true});else clean();
 })();
