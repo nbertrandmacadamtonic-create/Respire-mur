@@ -10,7 +10,7 @@
 (() => {
   'use strict';
   const VAPID_PUBLIC_KEY = 'BJsM0BizcjKsez64-pAqRBUy0ICoG89yxpZvDVMCMlHOhEjL369IMz5WmJfE4lMlg1TuMycBiReQJSlwd039fuI';
-  const SW = './mur-push-sw.js?v=20-10';
+  const SW = './mur-push-sw.js?v=373';
   const LOCAL_Q = 'mur-daily-pending';
   const LOCAL_TIMES = 'mur-daily-times-v20';
   const labels = ['Énergie', 'Respiration', 'Mental', 'Corps'];
@@ -297,6 +297,7 @@
     return true;
   }
   function checkForegroundReminder(){
+    if($('mur-daily-question'))return;
     if(document.hidden || !currentUser() || !devicePushSubscribed || $('mur-daily-question'))return;
     const clock=parisClock();
     if(!activeReminderTimes.includes(clock.minute))return;
@@ -315,8 +316,9 @@
     if(panel){
       // Appeler le vrai gestionnaire de Commencer : il invalide les callbacks vidéo.
       const start=$('murCommencer');
-      if(start)start.click();
-      else if(!panel.classList.contains('hide'))window.enterApp?.();
+      if(!panel.classList.contains('hide') && getComputedStyle(panel).display!=='none'){
+        if(start)start.click();else window.enterApp?.();
+      }
       panel.querySelectorAll('video').forEach(v=>{try{v.pause();}catch(e){}});
       panel.classList.add('hide');
       panel.style.setProperty('display','none','important');
@@ -487,7 +489,7 @@
       <span class="mur-nf-info">Votre réponse alimente<br>votre suivi personnel</span></div>`;
     veil.appendChild(card);document.body.append(veil);
     if(typeof veil.showModal==='function'){try{veil.showModal();}catch(e){veil.setAttribute('open','');}}else veil.setAttribute('open','');
-    veil.addEventListener('cancel',e=>{e.preventDefault();veil.remove();});
+    veil.addEventListener('cancel',e=>{e.preventDefault();finishDailyRequest();veil.remove();});
     const wrap=$('mur-daily-options');
     for(let value=0;value<5;value++){
       const b=document.createElement('button');b.type='button';b.className='mur-nf-choice';
@@ -499,8 +501,8 @@
       b.append(line,n,label,arrow);
       b.addEventListener('click',()=>submit(q,value));wrap.appendChild(b);
     }
-    $('mur-daily-later').addEventListener('click',()=>veil.remove());
-    card.focus({preventScroll:true});
+    $('mur-daily-later').addEventListener('click',()=>{finishDailyRequest();veil.remove();});
+    try{card.focus({preventScroll:true});}catch(e){}
   }
   // V20.1 — Journal détaillé. Chaque réponse est un événement indépendant.
   // La table historique mur_daily_answers (une ligne par jour) est conservée
@@ -683,11 +685,13 @@
     if(status)status.textContent='Réponse enregistrée. Ouverture des statistiques…';
     // Afficher la statistique spécifique, y compris si les tests complets
     // n'ont pas encore débloqué l'onglet Statistiques général.
+    finishDailyRequest();
     $('mur-daily-question')?.remove();
     if(typeof window.switchPageDirect==='function')window.switchPageDirect('stats');
     else if(typeof window.showPage==='function')window.showPage('stats');
     if(typeof window.renderStats==='function')window.renderStats();
     renderDailyStats();
+    window.dispatchEvent(new CustomEvent('mur:daily-answer-saved',{detail:{question}}));
     window.scrollTo(0,0);
     // Synchroniser les autres sessions sans remplacer la réponse locale récente.
     loadCloudEvents();
@@ -695,75 +699,77 @@
   // V20.8 — réception durable en complément du message du service worker.
   const INBOX_CACHE='mur-daily-click-v208';
   const inboxKey=()=>new URL('./__mur_daily_click_v208__',new URL(SW,document.baseURI)).href;
-  const handledClicks=new Set();
-  let inboxBusy=false;
-  let pendingRequest=null;
-  function openDailyRequest(request){
-    const question=Number(request.question);
-    if(!Number.isInteger(question)||question<0||question>3)return false;
-    if(document.hidden || !document.body)return false;
-    if(request.id && handledClicks.has(request.id))return true;
+  const REQUEST_KEY='mur-daily-click-pending-v373';
+  let pendingRequest=null, activeRequest=null, busy=false;
+  const completed=new Set(), ports=new Map();
+  function validRequest(r){
+    return r && typeof r.id==='string' && Number.isInteger(Number(r.question)) && Number(r.question)>=0 && Number(r.question)<4 && Number.isFinite(r.createdAt) && Date.now()-r.createdAt<600000;
+  }
+  function remember(r){
+    if(!validRequest(r)||completed.has(r.id))return;
+    if(pendingRequest && pendingRequest.id!==r.id && pendingRequest.createdAt>r.createdAt)return;
+    pendingRequest=r;
+    try{sessionStorage.setItem(REQUEST_KEY,JSON.stringify(r));}catch(e){}
+  }
+  async function clearClick(r){
+    if(!r||!('caches' in window))return;
+    try{const c=await caches.open(INBOX_CACHE),res=await c.match(inboxKey());
+      if(res && (await res.json()).id===r.id)await c.delete(inboxKey());
+    }catch(e){}
+  }
+  function finishDailyRequest(){
+    const r=activeRequest;if(!r)return;
+    completed.add(r.id);activeRequest=null;
+    if(pendingRequest?.id===r.id){pendingRequest=null;try{sessionStorage.removeItem(REQUEST_KEY);}catch(e){}}
+    clearClick(r);
+    const url=new URL(location.href);
+    if(url.searchParams.has('mur_daily') && (!url.searchParams.has('mur_click')||url.searchParams.get('mur_click')===r.id)){
+      ['mur_daily','mur_q','mur_click'].forEach(k=>url.searchParams.delete(k));
+      try{history.replaceState(history.state,'',url.href);}catch(e){}
+    }
+  }
+  function visibleQuestion(r){
+    const d=$('mur-daily-question');
+    if(!d||!d.hasAttribute('open')||d.querySelector('#mur-nf-heading')?.textContent!==labels[Number(r.question)]||document.hidden)return false;
+    const style=getComputedStyle(d),rect=d.getBoundingClientRect();
+    return style.display!=='none'&&style.visibility!=='hidden'&&rect.width>0&&rect.height>0;
+  }
+  async function resumeDaily(){
+    if(busy||document.hidden||!document.body||document.readyState==='loading')return;
+    busy=true;
     try{
-      hideIntroductionForNotification();
-      showQuestion(question);
-      const dialog=$('mur-daily-question');
-      if(!dialog || dialog.querySelector('#mur-nf-heading')?.textContent!==labels[question] || !dialog.getClientRects().length)return false;
-      if(request.id)handledClicks.add(request.id);
-      return true;
-    }catch(e){console.warn('[MUR] Ouverture question',e);return false;}
-  }
-  async function clearClick(request){
-    if(!request.id || !('caches' in window))return;
-    try{const cache=await caches.open(INBOX_CACHE);const response=await cache.match(inboxKey());
-      if(response && (await response.json()).id===request.id)await cache.delete(inboxKey());
-    }catch(e){console.warn('[MUR] Nettoyage inbox',e);}
-  }
-  async function readInbox(){
-    if(inboxBusy || document.hidden || !('caches' in window))return false;
-    inboxBusy=true;
-    try{
-      const cache=await caches.open(INBOX_CACHE);const response=await cache.match(inboxKey());
-      if(!response)return false;
-      const request=await response.json();
-      if(!request.id || !Number.isFinite(request.createdAt) || Date.now()-request.createdAt>600000){await clearClick(request);return false;}
-      if(document.hidden)return false;
-      if(openDailyRequest(request)){await clearClick(request);return true;}
-    }catch(e){console.warn('[MUR] Lecture inbox',e);}finally{inboxBusy=false;}
-    return false;
-  }
-  async function handleDailyOpen(){
-    if(document.hidden)return;
-    const params=new URLSearchParams(location.search);
-    if(!params.has('mur_daily') && !sessionStorage.getItem(LOCAL_Q))return;
-    const requested=params.has('mur_q')?Number(params.get('mur_q')):-1;
-    const question=Number.isInteger(requested)&&requested>=0&&requested<4?requested:dailyIndex();
-    // La boîte contient la même demande lors d'une navigation de secours.
-    if(!await readInbox() && !openDailyRequest({question}))return;
-    params.delete('mur_daily');params.delete('mur_q');
-    history.replaceState({},'',location.pathname+(params.toString()?'?'+params:'')+location.hash);
-    sessionStorage.removeItem(LOCAL_Q);
+      const params=new URLSearchParams(location.search);
+      if(!pendingRequest){try{remember(JSON.parse(sessionStorage.getItem(REQUEST_KEY)||'null'));}catch(e){}}
+      if('caches' in window){
+        try{const c=await caches.open(INBOX_CACHE),res=await c.match(inboxKey());if(res)remember(await res.json());}catch(e){}
+      }
+      if(params.has('mur_daily')){
+        const raw=params.get('mur_q'),q=raw===null?dailyIndex():Number(raw);
+        const id=params.get('mur_click');
+        if(id && pendingRequest?.id!==id && !completed.has(id))remember({id,question:q,createdAt:Number(id.split('-')[0])||Date.now()});
+        if(!id&&!pendingRequest)remember({id:'legacy-'+Date.now(),question:q,createdAt:Date.now()});
+      }
+      const r=pendingRequest;if(!validRequest(r)||completed.has(r.id)||document.hidden)return;
+      if(activeRequest?.id!==r.id||!visibleQuestion(r)){
+        // Ne pas remplacer un questionnaire déjà en cours de validation.
+        if($('mur-daily-options')?.querySelector('button:disabled'))return;
+        hideIntroductionForNotification();
+        showQuestion(Number(r.question));
+        activeRequest=r;
+      }
+      await new Promise(resolve=>setTimeout(resolve,120));
+      if(visibleQuestion(r)&&activeRequest?.id===r.id){
+        const port=ports.get(r.id);
+        if(port){try{port.postMessage({type:'MUR_DAILY_OPEN_ACK',id:r.id,question:Number(r.question)});}catch(e){}ports.delete(r.id);}
+      }
+    }catch(e){console.warn('[MUR V373] Ouverture question',e);}finally{busy=false;}
   }
   if('serviceWorker' in navigator){
     navigator.serviceWorker.addEventListener('message',event=>{
-      if(event.data?.type!=='MUR_DAILY_OPEN')return;
-      const request=event.data;
-      pendingRequest=request;
-      const open=()=>{
-        if(openDailyRequest(request)){
-          event.ports?.[0]?.postMessage({type:'MUR_DAILY_OPEN_ACK',question:Number(request.question),id:request.id});
-          pendingRequest=null;
-          clearClick(request);
-        }
-      };
-      if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',open,{once:true});else open();
+      if(event.data?.type!=='MUR_DAILY_OPEN'||!validRequest(event.data))return;
+      if(event.ports?.[0])ports.set(event.data.id,event.ports[0]);
+      remember(event.data);resumeDaily();
     });
-  }
-  async function resumeDaily(){
-    if(document.hidden)return;
-    if(pendingRequest && openDailyRequest(pendingRequest)){
-      const request=pendingRequest;pendingRequest=null;await clearClick(request);
-    }
-    await handleDailyOpen();await readInbox();
   }
   async function boot(){
     // Installer les reprises avant tout montage UI ou appel réseau.

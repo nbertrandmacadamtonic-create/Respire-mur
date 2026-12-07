@@ -14338,6 +14338,10 @@ body #exercises:has(#mur287-menu) #exerciseList .zone-title{
    page.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.hasAttribute('data-point')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
    new MutationObserver(m=>{if(m.some(x=>x.type==='attributes'&&x.target===page)){if(!page.classList.contains('active')){view='menu';lastSignature='';}else if(!$(rootId)||!lastSignature){resetStatsPosition();}}if(m.some(x=>x.type==='attributes'&&x.target===page||!$(rootId)?.contains(x.target)))schedule()}).observe(page,{attributes:true,attributeFilter:['class'],childList:true,subtree:true});
    new MutationObserver(schedule).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+   // V373 : destination explicite après validation du questionnaire.
+   window.addEventListener('mur:daily-answer-saved',()=>{
+     view='reminders';lastSignature='';render(true);resetStatsPosition();schedule();
+   });
    window.addEventListener('storage',schedule);
    // Relecture légère uniquement pendant l'affichage (y compris après une synchro).
    setInterval(()=>{

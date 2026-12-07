@@ -13,7 +13,7 @@ async function saveClick(request){
   try { const cache=await caches.open(INBOX_CACHE); await cache.put(inboxKey(),new Response(JSON.stringify(request),{headers:{'Content-Type':'application/json'}})); return true; }
   catch(e){console.warn('[MUR] Inbox indisponible',e);return false;}
 }
-const dailyUrl = q => new URL('./?mur_daily=1&mur_q='+q, self.registration.scope).href;
+const dailyUrl = (q,id='') => new URL('./?mur_daily=1&mur_q='+q+(id?'&mur_click='+encodeURIComponent(id):''), self.registration.scope).href;
 
 self.addEventListener('push', event => {
   let payload = {};
@@ -72,15 +72,17 @@ self.addEventListener('notificationclick', event => {
     || title.includes('test administrateur')
     || (isAdmin && data.test === true);
   const q = Number(data.question);
-  const question = Number.isInteger(q) && q >= 0 && q < 4 ? q : 0;
+  const inferred=['énergie','respiration','mental','corps'].findIndex(x=>String(notification.body||'').toLowerCase().includes(x));
+  const question = data.question!=null && Number.isInteger(q) && q >= 0 && q < 4 ? q : Math.max(0,inferred);
 
   // Ne pas ouvrir une URL externe transmise par le contenu d'un push.
-  const target = isAdmin ? signupLandingUrl(isTest) : dailyUrl(question);
+  
 
   event.waitUntil((async () => {
     // Persister avant toute opération de focus, même si iOS ne liste aucune fenêtre.
     const request = isAdmin ? null : {type:'MUR_DAILY_OPEN',question,id:Date.now()+'-'+Math.random().toString(36).slice(2),createdAt:Date.now()};
-    const stored = request ? await saveClick(request) : false;
+    const target = isAdmin ? signupLandingUrl(isTest) : dailyUrl(question,request.id);
+    if(request)await saveClick(request);
     const pages = await self.clients.matchAll({type:'window',includeUncontrolled:true});
     const inScope = pages.filter(page => page.url.startsWith(self.registration.scope));
     const landing = inScope.find(page => new URL(page.url).pathname.endsWith('/nouvelle-inscription.html'));
@@ -97,20 +99,17 @@ self.addEventListener('notificationclick', event => {
         const page=appPages[0];
         // Envoyer AVANT focus : ne pas attendre la reprise de la fenêtre.
         const ack=new Promise(resolve=>{
+          if(typeof MessageChannel==='undefined'){try{page.postMessage(request);}catch(e){}resolve(false);return;}
           const channel=new MessageChannel();let done=false;
           const finish=value=>{if(done)return;done=true;clearTimeout(timer);channel.port1.close();resolve(value);};
-          const timer=setTimeout(()=>finish(false),2500);
+          const timer=setTimeout(()=>finish(false),4000);
           channel.port1.onmessage=e=>finish(e.data?.type==='MUR_DAILY_OPEN_ACK' && e.data.id===request.id && e.data.question===question);
           try{page.postMessage(request,[channel.port2]);}catch(e){finish(false);}
         });
         // Déclencher focus dans le même tour, sans bloquer la livraison.
         const focus=page.focus().then(()=>true,()=>false);
         if(await ack)return;
-        if(stored){
-          try{const cache=await caches.open(INBOX_CACHE);if(!await cache.match(inboxKey()))return;}catch(e){}
-          // Le focus seul ne prouve pas que la question est affichée : poursuivre vers URL.
-          await Promise.race([focus,new Promise(r=>setTimeout(()=>r(false),500))]);
-        }
+        await Promise.race([focus,new Promise(r=>setTimeout(()=>r(false),500))]);
       }
     }
     const ordered = isAdmin ? [landing, ...inScope.filter(p => p !== landing)] : appPages;
