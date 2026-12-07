@@ -14152,10 +14152,24 @@ body #exercises:has(#mur287-menu) #exerciseList .zone-title{
    }).join('');
    return '<section class="m317-card m324-reminders" data-section="reminders"><div class="m324-grid">'+charts+'</div><p class="m317-note">'+t('Réponses personnelles de 1 à 5 · 12 dernières par thème sur la période. Ni mesure physiologique ni diagnostic.','Personal responses from 1 to 5 · latest 12 per theme in the period. Not a physiological measurement or diagnosis.')+'</p></section>';
  }
+ // V369 : une nouvelle réponse au rappel ouvre directement son suivi.
+ // Le journal est celui déjà utilisé par les quatre graphiques ; aucune écriture.
+ let reminderWatermark=0,reminderUser=null;
+ function reminderDestination(events){
+   const uid=window.MURCloud?.getUser?.()?.id||'guest';
+   const latest=events.at(-1)?.ts||0;
+   if(uid!==reminderUser){reminderUser=uid;reminderWatermark=latest;return false;}
+   if(latest<=reminderWatermark)return false;
+   reminderWatermark=latest;
+   const age=Date.now()-latest;
+   return age>=-1000&&age<=15000;
+ }
  function render(force=false){
    const page=$('stats');if(!page||!page.classList.contains('active'))return;
    let root=$(rootId);
-   const raw=history(),data=aggregate(raw,period),events=reminderEvents(),signature=JSON.stringify([period,lang(),data.start,raw,all,limit,selected,view,events]);
+   const events=reminderEvents();
+   if(reminderDestination(events)){view='reminders';force=true;resetStatsPosition();}
+   const raw=history(),data=aggregate(raw,period),signature=JSON.stringify([period,lang(),data.start,raw,all,limit,selected,view,events]);
    if(!force&&root&&signature===lastSignature)return;
    if(!root){
      root=document.createElement('section');root.id=rootId;page.insertBefore(root,page.firstChild);page.classList.add('mur317-ready');
@@ -14299,6 +14313,8 @@ body #exercises:has(#mur287-menu) #exerciseList .zone-title{
  @media(min-width:700px){#stats #mur-v317-evolution-panel{max-width:760px;margin:0 auto;width:100%;grid-template-columns:repeat(2,minmax(0,1fr))}#stats .m317-head,#stats .m317-periods,#stats .m317-date,#stats #mur317-curve,#stats .m317-card:last-child{grid-column:1/-1}#stats .m317-hero{grid-column:1/-1}}
  `;
    document.head.appendChild(style);
+   // Les réponses déjà présentes au démarrage ne déclenchent pas de redirection.
+   reminderDestination(reminderEvents());
    page.addEventListener('click',e=>{
      const root=$(rootId);if(!root?.contains(e.target))return;
      const b=e.target.closest('[data-view],[data-period],[data-point],[data-all],[data-more]');if(!b)return;
@@ -14317,7 +14333,11 @@ body #exercises:has(#mur287-menu) #exerciseList .zone-title{
    new MutationObserver(schedule).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
    window.addEventListener('storage',schedule);
    // Relecture légère uniquement pendant l'affichage (y compris après une synchro).
-   setInterval(()=>{if(page.classList.contains('active'))schedule()},1200);
+   setInterval(()=>{
+     const uid=window.MURCloud?.getUser?.()?.id||'guest';
+     if(uid!==reminderUser)reminderDestination(reminderEvents());
+     if(page.classList.contains('active'))schedule();
+   },1200);
    if(typeof openStatsTrendPanel==='function'){
      const old=openStatsTrendPanel;
      openStatsTrendPanel=function(){if(page.classList.contains('active')){view='curve';render();resetStatsPosition();try{openStatsTrendOnEntry=false}catch(_){}return}return old.apply(this,arguments)};
