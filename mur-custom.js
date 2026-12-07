@@ -1,3 +1,7 @@
+;(()=>{const failed=new Map();window.MURImageFallbackV375={
+ mark(url){try{failed.set(new URL(url,document.baseURI).href,Date.now());}catch(_){}},
+ useFrench(url){try{const t=failed.get(new URL(url,document.baseURI).href);return !!t&&Date.now()-t<300000;}catch(_){return false;}}
+};document.addEventListener('error',e=>{const img=e.target;if(img?.tagName==='IMG'&&/\/images\/exercices\/en\//.test(img.src||''))window.MURImageFallbackV375.mark(img.src);},true);})();
 (() => {
 'use strict';
 if (window.MUR_RESULTS_PERSIST_V235)
@@ -8045,10 +8049,11 @@ if (!entry || !Array.isArray(entry.files))
 continue;
 if (!originals[key])
 originals[key] = entry.files.slice();
-const selected = exerciseFile(key, language);
 const french = exerciseFile(key, 'fr');
+const requested = exerciseFile(key, language);
+const selected = language==='en'&&window.MURImageFallbackV375.useFrench(requested)?french:requested;
 const candidates = language === 'en'
-? [selected, french, ...originals[key].filter(x => x !== selected && x !== french)]
+? [...new Set([selected, french, ...originals[key].filter(x => x !== selected && x !== french)])]
 : [french, ...originals[key].filter(x => x !== french)];
 entry.files.splice(0, entry.files.length, ...candidates);
 try {
@@ -8079,7 +8084,8 @@ return;
 const key = keyForImageUrl(raw);
 if (!key)
 return;
-const expected = exerciseFile(key, language);
+const wanted = exerciseFile(key, language);
+const expected = language==='en'&&window.MURImageFallbackV375.useFrench(wanted)?exerciseFile(key,'fr'):wanted;
 if (raw !== expected) {
 img.style.opacity = '';
 img.src = expected;
@@ -8206,11 +8212,12 @@ Object.keys(names).forEach(key => {
 const entry = EXERCISES[key];
 if (!entry)
 return;
-const priority = imgPath(key, language);
 const french = imgPath(key, 'fr');
+const requested = imgPath(key, language);
+const priority = language==='en'&&window.MURImageFallbackV375.useFrench(requested)?french:requested;
 const files = Array.isArray(entry.files) ? entry.files : [];
-const ordered = [priority, ...(language === 'en' ? [french] : []),
-...files.filter(x => x !== priority && x !== french)];
+const ordered = [...new Set([priority, ...(language === 'en' ? [french] : []),
+...files.filter(x => x !== priority && x !== french && (priority!==french||x!==requested))])];
 if (files.length !== ordered.length || files.some((f, i) => f !== ordered[i])) {
 entry.files = ordered;
 }
@@ -8230,12 +8237,14 @@ if (!key || !names[key])
 return;
 if (!raw.includes('images/exercices/') && img.id !== 'visualAsset' && img.id !== 'exerciseCardFullImg')
 return;
-const expected = imgPath(key, language);
+const wanted = imgPath(key, language);
+const expected = language==='en'&&window.MURImageFallbackV375.useFrench(wanted)?imgPath(key,'fr'):wanted;
 if (raw === expected)
 return;
 img.dataset.murV173Target = expected;
 img.onerror = function () {
-if (language === 'en' && this.getAttribute('src') === expected) {
+if (language === 'en' && expected===wanted && this.getAttribute('src') === expected) {
+window.MURImageFallbackV375.mark(expected);
 this.onerror = null;
 this.src = imgPath(key, 'fr');
 }
@@ -9713,9 +9722,11 @@ function imagePath(key, lg) { return 'images/exercices/' + (lg === 'en' ? 'en/' 
 function setImage(img, key, lg) {
 if (!img || !files[key])
 return;
-const desired = imagePath(key, lg);
+const wanted = imagePath(key, lg);
+const desired = lg==='en'&&window.MURImageFallbackV375.useFrench(wanted)?imagePath(key,'fr'):wanted;
 if (img.getAttribute('src') !== desired) {
-img.onerror = function () { if (lg === 'en' && this.getAttribute('src') === desired) {
+img.onerror = function () { if (lg === 'en' && desired===wanted && this.getAttribute('src') === desired) {
+window.MURImageFallbackV375.mark(desired);
 this.onerror = null;
 this.src = imagePath(key, 'fr');
 } };
@@ -13330,7 +13341,7 @@ main.app:has(#exercises.active.mur287-visible){background:linear-gradient(180deg
 `;document.head.appendChild(css);
 function el(tag,cls,txt){const n=document.createElement(tag);if(cls)n.className=cls;if(txt!=null)n.textContent=txt;return n;}
 function image(paths,cls){const n=el('img',cls);n.alt='';n.decoding='async';let i=0;n.onerror=()=>{if(++i<paths.length)n.src=paths[i];else n.style.visibility='hidden';};if(paths.length)n.src=paths[0];return n;}
-function art(f){return image(['images/exercices/spheres/'+f[0]+'.webp',folder+f[0]+'.webp'],'mur287-art');}
+function art(f){const n=image(['images/exercices/paysages/'+f[0]+'-menu.webp','images/exercices/paysages/'+f[0]+'.webp'],'mur287-art');n.dataset.mur375Family=f[0];return n;}
 function show(key){selected=families.some(f=>f[0]===key)?key:null;signature='';sync();}
 function render(root){const english=en(),f=families.find(x=>x[0]===selected);const frag=document.createDocumentFragment();if(!f){const g=el('div','mur287-grid');for(const z of families){const b=el('button','mur287-family');b.type='button';b.dataset.family=z[0];b.style.setProperty('--zone',z[5]);b.setAttribute('aria-label',z[english?3:1]+' — '+z[english?4:2]);const pic=art(z);pic.alt=z[english?3:1];b.append(pic);if(english){const label=el('span','mur289-translation',z[3]+' — '+z[4]);b.append(label);}b.onclick=()=>show(z[0]);g.append(b);}frag.append(g);}else{const head=el('div','mur287-head'),back=el('button','mur287-back','‹');back.type='button';back.setAttribute('aria-label',english?'Back to families':'Retour aux familles');back.onclick=()=>show(null);const titles=el('div');const h=el('h3','',(english?'Exercises – ':'Exercices – ')+f[english?3:1]);h.style.color=f[5];titles.append(h,el('p','mur287-intro',f[english?4:2]));head.append(back,titles,el('span'));frag.append(head);const hero=el('div','mur287-hero');hero.append(art(f));frag.append(hero);const rows=el('div','mur287-rows');rows.style.setProperty('--zone',f[5]);const groups=typeof ZONES!=='undefined'?ZONES:[];const items=groups.find(z=>z.key===f[0])?.items||[];for(const key of items){const e=typeof EXERCISES!=='undefined'?EXERCISES[key]:null;if(!e)continue;const b=el('button','mur287-row');b.type='button';const label=el('span');let title=e.title,caption=e.caption;const native=$('exerciseList')?.querySelector(`[data-exercise-key="${key}"], [onclick="openExercise('${key}')"]`);if(native){title=native.querySelector('strong')?.textContent||title;caption=native.querySelector('small')?.textContent||caption;}label.append(el('strong','',title),el('small','',caption));b.append(image(e.files||[],'mur287-thumb'),label,el('b','','›'));b.onclick=()=>{if(typeof window.openExercise==='function')window.openExercise(key);schedule();};rows.append(b);}frag.append(rows);}root.replaceChildren(frag);}
 function sync(){const page=$('exercises'),list=$('exerciseList');if(!page||!list)return;let root=$('mur287-menu');if(!root){root=el('div');root.id='mur287-menu';list.insertAdjacentElement('beforebegin',root);}const active=page.classList.contains('active');if(!active&&activeBefore){selected=null;signature='';}activeBefore=active;const family=active&&selected&&!page.classList.contains('mur309-collection')?selected:'';if((page.dataset.mur371Family||'')!==family){if(family)page.dataset.mur371Family=family;else delete page.dataset.mur371Family;}const visible=active&&!page.classList.contains('exercise-detail-open')&&!page.classList.contains('exercise-immersive')&&!page.classList.contains('mur309-collection');if(page.classList.contains('mur287-visible')!==visible)page.classList.toggle('mur287-visible',visible);const mainMenu=visible&&selected===null;if(page.classList.contains('mur357-exercises-main')!==mainMenu)page.classList.toggle('mur357-exercises-main',mainMenu);if(!visible)return;const sig=String(selected)+'|'+en();if(sig!==signature||!root.childElementCount){signature=sig;render(root);}markRecommended(root);}
@@ -14494,7 +14505,7 @@ body #exercises:has(#mur287-menu) #exerciseList .zone-title{
 /* V328 — Menu des quatre sphères flottantes. */
 ;(()=>{
 "use strict";
-const assets={"rouge": "images/exercices/spheres/rouge.webp", "orange": "images/exercices/spheres/orange.webp", "vert": "images/exercices/spheres/vert.webp", "bleu": "images/exercices/spheres/bleu.webp"};
+const assets={"rouge": "images/exercices/paysages/rouge-menu.webp", "orange": "images/exercices/paysages/orange-menu.webp", "vert": "images/exercices/paysages/vert-menu.webp", "bleu": "images/exercices/paysages/bleu-menu.webp"};
 const info={
  rouge:['ROUGE','RED','Freiner','Slow down','Briser le mur','Break the wall','#ff685a','18%','<path d="M9 13V7a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-5a1.5 1.5 0 0 1 3 0v8c0 4-3 7-6 7s-6-3-6-6v-3a1.5 1.5 0 0 1 3 0v2"/>'],
  orange:['ORANGE','ORANGE','Réguler','Regulate','Réguler la montée','Regulate rising tension','#ffad32','16%','<path d="M3 8h12a3 3 0 1 0-3-3M2 12h17a3 3 0 1 0-3-3M3 16h11a3 3 0 1 1-3 3"/>'],
@@ -14584,7 +14595,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  function make(host,key){
   if(!palette[key]||items.has(host))return;
   host.classList.add('mur331-orb');
-  const img=document.createElement('img');img.className='mur331-land';img.alt='';img.src='images/exercices/paysages/'+names[key]+'.webp';
+  const img=document.createElement('img');img.className='mur331-land';img.alt='';img.decoding='async';img.loading='eager';img.onerror=()=>{img.onerror=null;img.src='images/exercices/paysages/'+names[key]+'.webp';};img.src='images/exercices/paysages/'+names[key]+'-menu.webp';
   const canvas=document.createElement('canvas');canvas.className='mur331-orbit';canvas.setAttribute('aria-hidden','true');
   host.append(img,canvas);items.set(host,{canvas,color:palette[key],img,key});
  }
@@ -14625,7 +14636,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   }
   const hero=page.querySelector('.mur287-hero'),original=hero?.querySelector('.mur287-art');
   if(hero&&original&&!hero.querySelector('.mur331-orb')){
-   const key=Object.keys(palette).find(k=>(original.getAttribute('src')||'').includes('/'+k+'.webp'));
+   const key=original.dataset.mur375Family||Object.keys(palette).find(k=>(original.getAttribute('src')||'').includes('/'+k+'.webp'));
    if(key){const host=document.createElement('span');hero.append(host);make(host,key);original.hidden=true;original.style.setProperty('display','none','important');}
   }
   if(!raf&&items.size&&!document.hidden)raf=requestAnimationFrame(draw);
@@ -15493,4 +15504,90 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  window.addEventListener('pageshow',sync);
  document.addEventListener('visibilitychange',sync);
  setInterval(()=>{if(!document.hidden)sync();},600);
+})();
+
+/* V375 — Préchargement léger des illustrations, sans modifier la navigation
+   ni le service worker de notifications. Deux images maximum en parallèle. */
+;(()=>{
+ 'use strict';
+ const zones=['rouge','orange','vert','bleu'];
+ const done=new Set(),pending=new Set(),queue=[];
+ let active=0,scheduled=false,booted=false;
+ const constrained=()=>navigator.connection?.saveData||/^(slow-2g|2g)$/.test(navigator.connection?.effectiveType||'');
+ function urlFor(raw){
+   try{
+     if(!raw||typeof raw!=='string'||raw.startsWith('data:'))return null;
+     const u=new URL(raw,document.baseURI);
+     if(u.origin!==location.origin||!(/\.(webp|png|jpe?g)$/i.test(u.pathname)))return null;
+     return u.href;
+   }catch(_){return null;}
+ }
+ function add(raw,priority=false){
+   const u=urlFor(raw);if(!u||done.has(u))return;
+   if(pending.has(u)){if(priority){const i=queue.indexOf(u);if(i>0){queue.splice(i,1);queue.unshift(u);}}return;}
+   if(queue.length>=48&&!priority)return;
+   pending.add(u);priority?queue.unshift(u):queue.push(u);schedule();
+ }
+ function schedule(){
+   if(scheduled||document.hidden||constrained()||!queue.length||active>=2)return;
+   scheduled=true;
+   const run=()=>{scheduled=false;pump();};
+   if(typeof requestIdleCallback==='function')requestIdleCallback(run,{timeout:1200});
+   else setTimeout(run,120);
+ }
+ function pump(){
+   if(document.hidden||constrained())return;
+   while(active<2&&queue.length){
+     const u=queue.shift();active++;
+     const img=new Image();img.decoding='async';img.fetchPriority='low';
+     let finished=false;
+     const finish=()=>{if(finished)return;finished=true;clearTimeout(timer);img.onload=img.onerror=null;active--;pending.delete(u);done.add(u);schedule();};
+     const timer=setTimeout(()=>{img.removeAttribute('src');finish();},18000);
+     img.onload=finish;img.onerror=finish;img.src=u;
+   }
+ }
+ function exerciseImages(){
+   if(typeof EXERCISES==='undefined')return;
+   try{Object.values(EXERCISES).forEach(e=>{if(Array.isArray(e?.files)&&e.files[0])add(e.files[0]);});}catch(_){}
+ }
+ function prepareCardImages(root){
+   if(!root)return;
+   for(const img of root.querySelectorAll('img')){
+     if(img.dataset.front)add(img.dataset.front,true);
+     if(img.dataset.back)add(img.dataset.back,true);
+     if(root.id==='exerciseCardModal'||root.id==='exerciseCardsLibrary'){
+       const raw=img.getAttribute('src');if(raw)add(raw,true);
+     }
+   }
+ }
+ function profile(){
+   try{
+     const key=JSON.parse(localStorage.getItem('murKis')||'null')?.cardKey;
+     if(/^(pose|funambule|fonceur|pose_funambule|pose_fonceur|funambule_fonceur|equilibre)$/.test(key||'')){
+       add('images/kis/'+key+'-recto.png',true);add('images/kis/'+key+'-verso.png',true);
+     }
+   }catch(_){}
+ }
+ function start(){
+   if(booted)return;booted=true;
+   profile();exerciseImages();
+   // Les cartes déjà construites et leurs versos réels sont prioritaires.
+   const ids=['exerciseCardModal','exerciseCardsLibrary','testResultView','kisResult'];
+   for(const id of ids){
+     const root=document.getElementById(id);if(!root)continue;
+     let tick=0;
+     const scan=()=>{tick=0;prepareCardImages(root);};
+     const obs=new MutationObserver(()=>{if(!tick)tick=setTimeout(scan,100);});
+     obs.observe(root,{childList:true,subtree:true,attributes:true,attributeFilter:['src','data-front','data-back']});
+     scan();
+   }
+   zones.slice().reverse().forEach(k=>add('images/exercices/paysages/'+k+'-menu.webp',true));
+   document.addEventListener('visibilitychange',schedule);
+   document.addEventListener('mur:languagechange',()=>setTimeout(exerciseImages,200));
+ }
+ // Laisser l'écran initial et les ressources vitales se charger d'abord.
+ if(document.readyState==='complete')setTimeout(start,450);
+ else window.addEventListener('load',()=>setTimeout(start,450),{once:true});
+ // Si une vidéo ou une ressource traîne, ne pas attendre indéfiniment.
+ setTimeout(start,2500);
 })();
