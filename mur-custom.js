@@ -15331,3 +15331,29 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  }
  `;document.head.appendChild(st);
 })();
+
+// V364 — retour Exercices : sphère de points et flèche centrale, sans changement de navigation.
+;(()=>{
+ const dots=[];
+ for(let i=0;i<230;i++){
+   const y=1-2*(i+.5)/230,r=Math.sqrt(1-y*y),a=i*2.39996323;
+   const x=r*Math.cos(a),z=r*Math.sin(a),d=(z+1)/2;
+   dots.push('<circle cx="'+(20+x*16).toFixed(2)+'" cy="'+(20+y*16).toFixed(2)+'" r="'+(.38+.48*d).toFixed(2)+'" fill="#ffcd80" opacity="'+(.22+.75*d).toFixed(2)+'"/>');
+ }
+ const arrow='<path d="M27 20H13m6-6-6 6 6 6" fill="none" stroke="#071827" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M27 20H13m6-6-6 6 6 6" fill="none" stroke="#effaff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>';
+ const orb=encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">'+dots.join('')+arrow+'</svg>');
+ const sel='html body :is(#exercises#exercises,#exerciseCardModal#exerciseCardModal,#mur-why-popup-v176#mur-why-popup-v176) '+':is([data-mur345-back],[data-mur303-back],.mur305-back,.mur287-back,.exercise-card-modal-close,.exercise-image-close,.mur-why-v176-close)'.repeat(4);
+ const st=document.createElement('style');st.id='mur-v364-exercise-return-orb';
+ st.textContent=`
+ ${sel}{
+   width:38px!important;height:38px!important;min-width:38px!important;min-height:38px!important;
+   max-width:38px!important;max-height:38px!important;flex:0 0 38px!important;
+   border:0!important;border-radius:50%!important;padding:0!important;
+   background:transparent url("data:image/svg+xml,${orb}") center/38px 38px no-repeat!important;
+   box-shadow:none!important;filter:drop-shadow(0 0 3px #efad4840);
+ }
+ ${sel}::before,${sel}::after{content:none!important;display:none!important;}
+ ${sel}>*{display:none!important;}
+ ${sel}:focus-visible{outline:2px solid #ffcd80!important;outline-offset:2px!important;}
+ `;document.head.appendChild(st);
+})();
