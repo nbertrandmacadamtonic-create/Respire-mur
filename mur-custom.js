@@ -15454,3 +15454,48 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  `;
  document.head.appendChild(st);
 })();
+
+/* V372 — Filet NeuroFlex commun aux en-têtes de navigation.
+   Même source de couleur que la sphère du tableau de bord. */
+;(()=>{
+ const st=document.createElement('style');st.id='mur-v372-title-trend';
+ st.textContent=`
+ html body :is(
+   #home .home-title,
+   main.app .page .page-title,
+   #tests #testsMenu .tests-menu-head:not(:has(.page-title)),
+   #breath .mur-b152-title h2,
+   #breath .mur-v219-screen .mur-v219-title,
+   #exercises #mur287-menu .mur287-head .mur287-intro,
+   #exercises #exerciseDetail > .mur311-subtitle,
+   #exercises #mur327-paniflex-title,
+   #stats #mur-v317-evolution-panel .m317-head > p,
+   #stats #mur-v317-evolution-panel .m317-head:not(:has(>p)) > h2
+ )::after{
+   content:''!important;display:block!important;position:static!important;
+   width:76px!important;max-width:100%!important;height:2px!important;min-height:2px!important;
+   margin:5px auto 0 0!important;border:0!important;border-radius:3px!important;
+   background:linear-gradient(90deg,var(--mur372-trend,#86a8ba),transparent)!important;
+   box-shadow:none!important;opacity:1!important;visibility:visible!important;
+   transform:none!important;pointer-events:none!important;flex:none!important;
+ }
+ @media(max-height:650px){
+   html body #stats #mur-v317-evolution-panel .m317-head > :is(h2,p)::after{margin-top:3px!important;}
+ }
+ `;
+ document.head.appendChild(st);
+ function sync(){
+   let color='#86a8ba';
+   try{
+     const trend=window.MUR_TREND_COLOR_V234?.resolve();
+     if(trend?.record&&/^#[0-9a-f]{6}$/i.test(trend.hex))color=trend.hex;
+   }catch(_){}
+   if(document.documentElement.style.getPropertyValue('--mur372-trend')!==color)
+     document.documentElement.style.setProperty('--mur372-trend',color);
+ }
+ sync();
+ window.addEventListener('storage',sync);
+ window.addEventListener('pageshow',sync);
+ document.addEventListener('visibilitychange',sync);
+ setInterval(()=>{if(!document.hidden)sync();},600);
+})();
