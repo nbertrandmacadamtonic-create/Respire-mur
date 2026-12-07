@@ -1237,6 +1237,8 @@ canvas = document.createElement('canvas');
 canvas.className = 'mur-section-points-v78';
 canvas.setAttribute('aria-hidden', 'true');
 orb.appendChild(canvas);
+// V370 : le trait de retour appartient au dessin de la sphère.
+orb.insertAdjacentHTML('beforeend','<svg class="mur370-brand-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>');
 ctx = canvas.getContext('2d', { alpha: true });
 const goHome = e => { e.preventDefault(); e.stopPropagation();
  const target=window.MUR_BACK_360?.target();
@@ -15371,7 +15373,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    max-width:38px!important;max-height:38px!important;flex:0 0 38px!important;
    border:0!important;border-radius:50%!important;padding:0!important;
    background:transparent var(--mur365-return-image,url("data:image/svg+xml,${orb}")) center/38px 38px no-repeat!important;
-   box-shadow:none!important;filter:drop-shadow(0 0 3px #efad4840);
+   box-shadow:none!important;filter:drop-shadow(0 0 3px #efad4840);font-size:0!important;line-height:0!important;text-indent:0!important;overflow:hidden!important;
  }
  ${sel}::before,${sel}::after{content:none!important;display:none!important;}
  ${sel}>*{display:none!important;}
@@ -15412,4 +15414,36 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  document.querySelectorAll('.mur-v219-dot[data-mur345-back],.mur-section-brand-orb[data-mur345-back]').forEach(el=>el.removeAttribute('data-mur345-back'));
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',clean,{once:true});else clean();
+})();
+
+/* V370 — flèche réellement centrée dans les sphères de chapitre, tous écrans.
+   Les commandes et destinations existantes restent intactes. */
+;(()=>{
+ const st=document.createElement('style');st.id='mur-v370-centered-return';
+ const brand='html body .app>.top .brand .mur-section-brand-orb';
+ const breath='html body #breath#breath .mur-v219-screen[data-v222-view] .mur-v219-dot';
+ st.textContent=`
+ ${brand}>.mur370-brand-arrow,${breath}>.mur361-back-arrow{display:none!important;}
+ ${brand}[data-mur360-back],${breath}[data-mur360-back]{
+   position:relative!important;isolation:isolate!important;padding:0!important;box-sizing:border-box!important;
+ }
+ ${brand}[data-mur360-back]::before,${brand}[data-mur360-back]::after,
+ ${breath}[data-mur360-back]::before,${breath}[data-mur360-back]::after{
+   content:none!important;display:none!important;
+ }
+ ${brand}[data-mur360-back]>.mur370-brand-arrow,
+ ${breath}[data-mur360-back]>.mur361-back-arrow{
+   display:block!important;position:absolute!important;inset:0!important;margin:auto!important;
+   width:17px!important;height:17px!important;min-width:0!important;min-height:0!important;
+   max-width:17px!important;max-height:17px!important;transform:none!important;
+   padding:0!important;border:0!important;background:none!important;
+   z-index:30!important;opacity:1!important;visibility:visible!important;
+   pointer-events:none!important;filter:drop-shadow(0 0 2px #062232)!important;
+ }
+ ${brand}[data-mur360-back]>canvas,${breath}[data-mur360-back]>canvas{
+   position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+   margin:0!important;transform:none!important;z-index:0!important;pointer-events:none!important;
+ }
+ `;
+ document.head.appendChild(st);
 })();
