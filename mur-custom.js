@@ -11195,7 +11195,7 @@ function renderRhythm() {
  return layout(tr(zone[1],zone[2]),tr(zone[3],zone[4]),`<div class="mur350-subhead"><button type="button" data-v220-filter="all" aria-label="${tr('Retour','Back')}">←</button><strong style="color:${zone[5]}">${sessions.length} ${tr('séances','sessions')}</strong></div>
  <div class="mur-v221-session-list"><section class="mur-v221-category" style="--v221-group-color:${zone[5]}">${choices}</section></div>
  <p class="mur-v221-scroll-note">${tr('Respirez sans forcer ; en cas d’inconfort, revenez à un souffle naturel.','Breathe comfortably; if you feel discomfort, return to your natural breathing.')}${zone[0]==='vert'?tr(' Le Rituel 365 correspond à trois séances distinctes de cinq minutes par jour.',' The 365 ritual consists of three separate five-minute sessions per day.'):''}</p>
- <div class="mur-v221-action-bar"><div class="mur-v220-selected"><b>${tr('Séance choisie','Selected session')} : ${button(...selected.name)}</b><small>${button(...selected.promise)} · ${selected.i}${selected.hi?'/'+selected.hi:''}/${selected.e} · ${fmt(selected.duration)}</small></div>${note362(selected)}<button type="button" class="mur-v219-action" data-v219-apply="rhythm">✓ ${tr('Choisir cette séance','Choose this session')}</button></div>`);
+ <div class="mur-v221-action-bar mur363-session-panel" style="--mur363-accent:${zone[5]}">${note362(selected)}<div class="mur363-confirm-frame"><div class="mur-v220-selected"><b>${tr('Séance choisie','Selected session')} : ${button(...selected.name)}</b><small>${button(...selected.promise)} · ${selected.i}${selected.hi?'/'+selected.hi:''}/${selected.e} · ${fmt(selected.duration)}</small></div><button type="button" class="mur-v219-action" data-v219-apply="rhythm">✓ ${tr('Choisir cette séance','Choose this session')}</button></div></div>`);
 }
 function updateSelectedInPlace() {
 const selected = DEF_RHYTHMS.find(r => r.id === state.selected) || DEF_RHYTHMS[0];
@@ -15294,4 +15294,40 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   const c=page.querySelector('.mur297-content');
   if(c&&c.scrollHeight<=c.clientHeight+2)e.preventDefault();
  },{passive:false});
+})();
+
+// V363 — hiérarchie premium des fiches de séances guidées uniquement.
+;(()=>{
+ const st=document.createElement('style');st.id='mur-v363-guided-premium';
+ st.textContent=`
+ html body #breath .mur-v219-screen[data-v222-view="rhythm"]:has(.mur363-session-panel){gap:clamp(4px,.8dvh,9px)!important;}
+ html body #breath .mur-v219-screen[data-v222-view="rhythm"] .mur363-session-panel{
+ display:flex!important;flex-direction:column!important;gap:8px!important;
+ padding:0!important;margin:0!important;position:static!important;
+ background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;
+ }
+ html body #breath .mur363-session-panel .mur362-breath-note{
+ box-sizing:border-box;width:100%;border:1px solid color-mix(in srgb,var(--mur363-accent) 55%,transparent)!important;
+ border-radius:15px!important;padding:clamp(10px,1.8dvh,16px) 14px!important;
+ background:radial-gradient(ellipse at 0 0,color-mix(in srgb,var(--mur363-accent) 13%,transparent),transparent 75%),linear-gradient(140deg,#143246ee,#091c2bed)!important;
+ box-shadow:inset 0 1px 0 #ffffff13,0 4px 16px #0003!important;
+ }
+ html body #breath .mur363-session-panel .mur362-breath-note b{font-size:clamp(14px,3.8vw,17px)!important;letter-spacing:.015em;line-height:1.2;color:var(--mur363-accent)!important;}
+ html body #breath .mur363-session-panel .mur362-breath-note p{font-size:clamp(13px,3.5vw,15px)!important;line-height:1.42!important;margin:7px 0 5px!important;color:#eff8fc!important;}
+ html body #breath .mur363-session-panel .mur362-breath-note a{font-size:11px!important;color:#c3dce9!important;text-underline-offset:3px;}
+ html body #breath .mur363-confirm-frame{
+ display:flex;flex-direction:column;gap:5px;box-sizing:border-box;width:100%;padding:8px;
+ border:1px solid #81b6c65c;border-radius:13px;background:#0b2030a8;
+ }
+ html body #breath .mur363-confirm-frame .mur-v220-selected{padding:0 3px 3px!important;gap:2px!important;}
+ html body #breath .mur363-confirm-frame .mur-v220-selected b{font-size:12px!important;}
+ html body #breath .mur363-confirm-frame .mur-v220-selected small{font-size:10px!important;}
+ html body #breath .mur363-confirm-frame .mur-v219-action{width:100%;min-height:40px!important;margin:0!important;border:1px solid color-mix(in srgb,var(--mur363-accent) 70%,#fff 30%)!important;border-radius:9px!important;}
+ @media(max-height:680px){
+ html body #breath .mur363-session-panel{gap:5px!important;}
+ html body #breath .mur363-session-panel .mur362-breath-note{padding:8px 10px!important;}
+ html body #breath .mur363-session-panel .mur362-breath-note p{font-size:13px!important;line-height:1.3!important;margin:4px 0!important;}
+ html body #breath .mur363-confirm-frame{padding:5px;gap:3px;}
+ }
+ `;document.head.appendChild(st);
 })();
