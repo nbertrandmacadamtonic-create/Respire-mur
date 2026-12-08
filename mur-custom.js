@@ -15755,3 +15755,20 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  `;document.head.appendChild(st);
  window.MUR_V377={version:377,feature:'guided-particle-shell-and-glass'};
 })();
+
+/* V378 — respiration visuelle entre le titre et les cases du menu Mon évolution. */
+;(()=>{
+ const style=document.createElement('style');
+ style.id='mur-v378-stats-spacing';
+ style.textContent=`
+  html body #stats #mur-v317-evolution-panel:has(>.m318-home)>.m318-home{
+   padding-top:clamp(10px,2.3dvh,20px)!important;
+   box-sizing:border-box!important;
+  }
+  @media(max-height:650px){
+   html body #stats #mur-v317-evolution-panel:has(>.m318-home)>.m318-home{padding-top:8px!important;}
+  }
+ `;
+ document.head.appendChild(style);
+ window.MUR_V378={version:378,feature:'statistics-menu-title-spacing'};
+})();
