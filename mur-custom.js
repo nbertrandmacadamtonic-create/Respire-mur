@@ -16148,67 +16148,20 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  window.MUR_V390={version:390,feature:'playing-card-front-title-cascade-fixed'};
 })();
 
-/* V391 — la sphère de retour d'un exercice lancé reste en haut à gauche.
-   Réutiliser les commandes existantes : aucune nouvelle commande ni action. */
+/* V392 — exercice lancé : bouton Retour de la barre plein écran native.
+   La barre .mur-exsphere-fs-bar est un frère de l'overlay, et non son enfant.
+   Ne modifier ni le lecteur ni sa commande de fermeture. */
 ;(()=>{
- const st=document.createElement('style');st.id='mur-v391-exercise-return-left';
- const launched='#exercises.active:is(.mur309-detail,.exercise-detail-open,.exercise-immersive)';
+ const st=document.createElement('style');st.id='mur-v392-exercise-fullscreen-return-left';
  st.textContent=`
- html body main.app:has(${launched})>.top .brand{
-  justify-content:flex-start!important;justify-self:start!important;
-  margin-inline-start:0!important;margin-inline-end:auto!important;
- }
- html body main.app:has(${launched})>.top .brand .mur-section-brand-orb{
-  order:-1!important;align-self:center!important;margin-inline:0!important;
- }
- html body #exercises#exercises.active:is(.mur309-detail,.exercise-detail-open,.exercise-immersive)>.mur305-back-row{
-  justify-content:flex-start!important;justify-items:start!important;align-self:stretch!important;
-  margin-inline:0!important;text-align:left!important;
- }
- html body #exercises#exercises.active:is(.mur309-detail,.exercise-detail-open,.exercise-immersive)>.mur305-back-row>.mur305-back{
-  margin-inline:0!important;justify-self:start!important;align-self:center!important;
- }
- html body.mur-exsphere-fullscreen.mur-exsphere-fullscreen [data-mur391-return],
- html body .mur-exsphere-fs-overlay.mur-exsphere-fs-overlay [data-mur391-return],
- html body .mur-exsphere-stage.mur-exsphere-zoom [data-mur391-return]{
-  position:fixed!important;inset:auto!important;
-  top:calc(14px + env(safe-area-inset-top,0px))!important;
-  left:calc(14px + env(safe-area-inset-left,0px))!important;
+ html body.mur-exsphere-fullscreen > .mur-exsphere-fs-bar > button.mur-exsphere-fs-close{
+  position:absolute!important;
+  top:calc(12px + env(safe-area-inset-top,0px))!important;
+  left:calc(16px + env(safe-area-inset-left,0px))!important;
   right:auto!important;bottom:auto!important;
   margin:0!important;transform:none!important;translate:none!important;
-  justify-self:start!important;align-self:flex-start!important;
  }
  `;
  document.head.appendChild(st);
- function boot(){
-  const hosts='.mur-exsphere-fs-overlay,.mur-exsphere-stage.mur-exsphere-zoom';
-  const controls='button,a,[role="button"]';
-  const known='.exercise-image-close,.mur305-back,.mur-exsphere-fs-close,.mur-exsphere-fs-back,.mur-exsphere-close,.mur-exsphere-back,[data-mur345-back],[data-mur303-back]';
-  const label=/^(?:retour|back|fermer|close|quitter|exit|revenir)(?:$|[\s:–—-])/i;
-  const hint=/(?:^|[-_])(?:back|close|exit|return)(?:$|[-_])/i;
-  function isReturn(n){
-   const name=(n.getAttribute('aria-label')||n.getAttribute('title')||n.textContent||'').trim();
-   return n.matches(known)||label.test(name)||/^[←‹❮⟵⬅×✕]$/.test(name)||hint.test(n.id)||Array.from(n.classList).some(c=>hint.test(c));
-  }
-  let raf=0;
-  function sync(){
-   raf=0;
-   const fullscreen=document.body.classList.contains('mur-exsphere-fullscreen');
-   const selected=new Set();
-   for(const host of document.querySelectorAll(hosts)){
-    for(const n of host.querySelectorAll(controls))if(isReturn(n))selected.add(n);
-   }
-   if(fullscreen){
-    for(const n of document.body.children)if(n.matches(controls)&&isReturn(n)&&
-     (n.matches(known)||n.id.startsWith('mur-exsphere')||Array.from(n.classList).some(c=>c.startsWith('mur-exsphere-'))))selected.add(n);
-   }
-   for(const n of document.querySelectorAll('[data-mur391-return]'))if(!selected.has(n))n.removeAttribute('data-mur391-return');
-   for(const n of selected)if(!n.hasAttribute('data-mur391-return'))n.setAttribute('data-mur391-return','');
-  }
-  function schedule(){if(!raf)raf=requestAnimationFrame(sync);}
-  new MutationObserver(schedule).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','aria-label','title','data-mur345-back']});
-  schedule();
- }
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
- window.MUR_V391={version:391,feature:'launched-exercise-return-left'};
+ window.MUR_V392={version:392,feature:'native-exercise-fullscreen-toolbar-return-left'};
 })();
