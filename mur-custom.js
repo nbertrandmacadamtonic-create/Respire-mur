@@ -10926,7 +10926,7 @@ return false;
 } };
 const within = (v, a, b) => Math.max(a, Math.min(b, Number(v) || a));
 const fmt = s => { const m = Math.floor(s / 60), r = s % 60; return r ? `${m}:${String(r).padStart(2, '0')}` : `${m} min`; };
-const state = { selected: 'equilibre', freeRhythm: '55', freeDuration: 300, advanced: { i: 5, hi: 0, e: 5, ho: 0, duration: 300 }, screen: 'rhythm', rhythmFilter: 'all' };
+const state = { selected: 'equilibre', freeRhythm: '55', freeDuration: 300, advanced: { i: 5, hi: 0, e: 5, ho: 0, duration: 300 }, screen: 'rhythm', rhythmFilter: 'all', guidedDetail: null };
 const I = { waves: '≋', clock: '◷', check: '✓', finger: '◉' };
 const CSS = `
     #breath.mur-b152-settings:not(.mur-b154-fullscreen) > section.card:first-of-type{
@@ -11205,34 +11205,25 @@ function renderRhythm() {
    return layout(tr('Séances guidées','Guided sessions'),tr('De quoi avez-vous besoin maintenant ?','What do you need right now?'),`<div class="mur350-zones">${tiles}</div>`);
  }
  const sessions=zone[6].map(id=>DEF_RHYTHMS.find(r=>r.id===id));
- if(!sessions.some(r=>r.id===state.selected))state.selected=sessions[0].id;
- const selected=sessions.find(r=>r.id===state.selected);
- const choices=sessions.map(r=>`<button type="button" class="mur-v219-choice" data-v219-preset="${r.id}" aria-selected="${state.selected===r.id}" aria-pressed="${state.selected===r.id}">
- ${iconGlobe(zone[5])}<span><b>${button(...r.name)}</b><small>${button(...r.promise)}</small></span>
- <span class="mur-v219-values"><span>${r.i} / ${r.hi ? r.hi+' / ' : ''}${r.e}${r.ho ? ' / '+r.ho : ''}</span><span>${r.id==='365'?tr('5 min × 3/j','5 min × 3/day'):fmt(r.duration)}</span></span></button>`).join('');
- return layout(tr(zone[1],zone[2]),tr(zone[3],zone[4]),`<div class="mur350-subhead"><button type="button" data-v220-filter="all" aria-label="${tr('Retour','Back')}">←</button><strong style="color:${zone[5]}">${sessions.length} ${tr('séances','sessions')}</strong></div>
- <div class="mur-v221-session-list"><section class="mur-v221-category" style="--v221-group-color:${zone[5]}">${choices}</section></div>
- <p class="mur-v221-scroll-note">${tr('Respirez sans forcer ; en cas d’inconfort, revenez à un souffle naturel.','Breathe comfortably; if you feel discomfort, return to your natural breathing.')}${zone[0]==='vert'?tr(' Le Rituel 365 correspond à trois séances distinctes de cinq minutes par jour.',' The 365 ritual consists of three separate five-minute sessions per day.'):''}</p>
- <div class="mur-v221-action-bar mur363-session-panel" style="--mur363-accent:${zone[5]}">${note362(selected)}<div class="mur363-confirm-frame"><div class="mur-v220-selected"><b>${tr('Séance choisie','Selected session')} : ${button(...selected.name)}</b><small>${button(...selected.promise)} · ${selected.i}${selected.hi?'/'+selected.hi:''}/${selected.e} · ${fmt(selected.duration)}</small></div><button type="button" class="mur-v219-action" data-v219-apply="rhythm">✓ ${tr('Choisir cette séance','Choose this session')}</button></div></div>`);
+ const selected=sessions.find(r=>r.id===state.guidedDetail);
+ const colorName=tr(zone[0].toUpperCase(),({rouge:'RED',orange:'ORANGE',vert:'GREEN',bleu:'BLUE'})[zone[0]]);
+ const rhythm=r=>[r.i,r.hi,r.e,r.ho].filter(v=>v>0).map(v=>v+' s').join(' / ');
+ const duration=r=>r.id==='365'?tr('5 min × 3/j','5 min × 3/day'):fmt(r.duration);
+ const name=r=>r.id==='coucher478'?tr('Rituel du coucher','Bedtime ritual'):button(...r.name);
+ const orb=()=>`<span class="mur376-orb mur350-orb mur-v219-globe" style="--v219-color:${zone[5]}" aria-hidden="true"><span class="mur350-mist"></span></span>`;
+ const back='<button type="button" hidden data-v376-back aria-label="'+tr('Retour','Back')+'"></button>';
+ const head=(title,subtitle)=>`<header class="mur-v219-top"><span class="mur-v219-dot" style="--v219-color:${zone[5]}"><svg class="mur361-back-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></header>${back}<div class="mur376-heading"><h2 class="mur-v219-title">${title}</h2><p class="mur376-subtitle">${subtitle}</p></div>`;
+ if(selected){
+  return `<div class="mur376-guide mur376-detail" data-v376-zone="${zone[0]}" style="--mur376-accent:${zone[5]};--mur363-accent:${zone[5]}">${head(name(selected),rhythm(selected)+' · '+duration(selected))}
+  <div class="mur376-hero">${orb()}</div>
+  <div class="mur363-session-panel mur376-explanation">${note362(selected)}</div>
+  <p class="mur376-safety">${tr('Respirez sans forcer. En cas d’inconfort, revenez à un souffle naturel.','Breathe comfortably. If you feel discomfort, return to your natural breathing.')}</p>
+  <button type="button" class="mur376-launch mur-v219-action" data-v219-apply="rhythm">▶ ${tr('Lancer la séance','Start session')}</button></div>`;
+ }
+ const choices=sessions.map(r=>`<button type="button" class="mur376-choice" data-v219-preset="${r.id}">${orb()}<span class="mur376-copy"><b>${name(r)}</b><small>${rhythm(r)} · ${duration(r)}</small></span><span class="mur376-chevron" aria-hidden="true">›</span></button>`).join('');
+ return `<div class="mur376-guide mur376-list" data-v376-zone="${zone[0]}" style="--mur376-accent:${zone[5]}">${head(tr('Séances guidées','Guided sessions'),colorName+' · '+tr(zone[1],zone[2]).toUpperCase())}<div class="mur376-sessions" style="--mur376-count:${sessions.length}">${choices}</div></div>`;
 }
-function updateSelectedInPlace() {
-const selected = DEF_RHYTHMS.find(r => r.id === state.selected) || DEF_RHYTHMS[0];
-screen.querySelectorAll('[data-v219-preset]').forEach(button => {
-const on = button.dataset.v219Preset === selected.id;
-button.setAttribute('aria-selected', String(on));
-button.setAttribute('aria-pressed', String(on));
-});
-const note=screen.querySelector('.mur362-breath-note');if(note)note.outerHTML=note362(selected);
-const box = screen.querySelector('.mur-v220-selected');
-if (box) {
-const title = box.querySelector('b');
-const desc = box.querySelector('small');
-if (title)
-title.textContent = tr('Séance choisie', 'Selected session') + ' : ' + button(...selected.name);
-if (desc)
-desc.textContent = button(...selected.promise) + ' · ' + selected.i + (selected.hi ? '/' + selected.hi : '') + '/' + selected.e + ' · ' + fmt(selected.duration);
-}
-}
+
 function wheelSVG(seconds) {
 const minutes = seconds / 60, cx = 160, cy = 160, r = 119;
 const angle = -Math.PI / 2 + (minutes - 1) / 19 * Math.PI * 2;
@@ -11306,6 +11297,7 @@ return;
 const m = mode();
 if (state.screen !== m) {
 state.screen = m;
+state.guidedDetail=null;
 syncState();
 }
 screen.dataset.v222View = m;
@@ -11461,12 +11453,18 @@ e.preventDefault();
 const m = t.dataset.v219Nav;
 state.screen = m;
 if(m==='rhythm')state.rhythmFilter='all';
+state.guidedDetail=null;
 syncState();
 page.dataset.murOption = m === 'free' ? 'duration' : m;
 render();
 return;
 }
+if (t.hasAttribute('data-v376-back')) {
+if(state.guidedDetail)state.guidedDetail=null;else state.rhythmFilter='all';
+render();return;
+}
 if (t.dataset.v220Filter) {
+state.guidedDetail=null;
 state.rhythmFilter = t.dataset.v220Filter;
 const group = guidedZones350.find(z=>z[0]===state.rhythmFilter)?.[6].map(id=>DEF_RHYTHMS.find(r=>r.id===id))||[];
 if (group.length && !group.some(r => r.id === state.selected))
@@ -11477,7 +11475,8 @@ return;
 }
 if (t.dataset.v219Preset) {
 state.selected = t.dataset.v219Preset;
-updateSelectedInPlace();
+state.guidedDetail=state.selected;
+render();
 return;
 }
 if (t.dataset.v219FreeRhythm) {
@@ -11528,8 +11527,12 @@ ok = true;
 if (t.dataset.v219Apply === 'advanced') {
 ok = applyBreath({ ...state.advanced, key: 'manual' }, state.advanced.duration);
 }
-if (ok)
+if (ok) {
+const launch=t.dataset.v219Apply==='rhythm';
+state.guidedDetail=null;
 close();
+if(launch)page.querySelector('.mur-b152-start')?.click();
+}
 return;
 }
 }
@@ -11571,7 +11574,7 @@ enableWheelAudio();
 setWheelDuration(state.freeDuration + d, true);
 } });
 new MutationObserver(() => { if (page.classList.contains('mur-b152-settings'))
-render(); else state.rhythmFilter='all'; }).observe(page, { attributes: true, attributeFilter: ['class', 'data-mur-option'] });
+render(); else {state.rhythmFilter='all';state.guidedDetail=null;} }).observe(page, { attributes: true, attributeFilter: ['class', 'data-mur-option'] });
 new MutationObserver(() => { if (page.classList.contains('mur-b152-settings'))
 render(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
 window.addEventListener('mur-content-loaded', () => { if (page.classList.contains('mur-b152-settings'))
@@ -11717,10 +11720,12 @@ const phi = reduced?.matches ? .35 : time * (kind === 'main' ? .00019 : .00034);
 const co = Math.cos(phi), si = Math.sin(phi), radius = Math.min(width, height) * (kind === 'main' ? .43 : .40);
 const cx = width / 2, cy = height / 2;
 ctx.globalCompositeOperation = 'lighter';
+const guideColor=canvas.parentElement?.closest('.mur376-guide')?.style.getPropertyValue('--mur376-accent');
+const rgb=/^#[0-9a-f]{6}$/i.test(guideColor||'')?[1,3,5].map(i=>parseInt(guideColor.slice(i,i+2),16)):null;
 for (const p of points) {
 const x = p.x * co - p.z * si, z = p.x * si + p.z * co;
 const depth = (z + 1) / 2, perspective = 2.9 / (2.9 - z * .28);
-const red = Math.round(28 + 116 * depth), green = Math.round(167 + 87 * depth), blue = Math.round(134 + 91 * depth);
+const red = rgb?Math.round(rgb[0]*.6+(255-rgb[0]*.6)*depth*.65):Math.round(28 + 116 * depth), green = rgb?Math.round(rgb[1]*.6+(255-rgb[1]*.6)*depth*.65):Math.round(167 + 87 * depth), blue = rgb?Math.round(rgb[2]*.6+(255-rgb[2]*.6)*depth*.65):Math.round(134 + 91 * depth);
 ctx.fillStyle = `rgb(${red},${green},${blue})`;
 ctx.globalAlpha = .23 + .72 * depth;
 ctx.beginPath();
@@ -11791,12 +11796,13 @@ function cloud359(ctx,x,y,rx,ry,angle,rgb,alpha){
  g.addColorStop(1,'rgba('+rgb+',0)');
  ctx.fillStyle=g;ctx.fillRect(-1,-1,2,2);ctx.restore();
 }
-function vaporDraw359(ctx,cx,cy,r,color,zone,t){
+function vaporDraw359(ctx,cx,cy,r,color,zone,t,small=false){
  const i=Math.max(0,['rouge','orange','vert','bleu'].indexOf(zone)), p=vapor359[i], k=r/84, rgb=color.join(',');
  ctx.save();ctx.globalCompositeOperation='screen';
  cloud359(ctx,cx,cy,r*1.37,r*1.37,0,rgb,i===0?.24:.13);
- for(let j=0;j<p.count;j++){
-  const age=(t*p.speed+j/p.count)%1,base=j*GOLD;
+ const count=small?Math.min(14,p.count):p.count;
+ for(let j=0;j<count;j++){
+  const age=(t*p.speed+j/count)%1,base=j*GOLD;
   let a=base+Math.sin(age*5+j)*p.twist;
   if(i===1)a+=age*1.8+t*.24;
   if(i===0)a+=Math.sin(t*.22+j)*.22;
@@ -11867,6 +11873,7 @@ for (const [el, item] of components) {
 if (!el.isConnected)
 continue;
 const { canvas, ctx, color, index } = item;
+const small376=!!el.closest('.mur376-choice');
 const main359=el.classList.contains('mur350-orb'), baseW=el.clientWidth,baseH=el.clientHeight;
 const w=baseW*(main359?1.9:1),h=baseH*(main359?1.9:1);
 if (baseW < 8 || baseH < 8)
@@ -11880,9 +11887,9 @@ ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 ctx.clearRect(0, 0, w, h);
 const a = reduced?.matches ? .32 + index * .08 : t * .00042 + index * .23;
 const co = Math.cos(a), si = Math.sin(a), radius = Math.min(baseW, baseH) * .415, cx = w / 2, cy = h / 2;
-if(main359)vaporDraw359(ctx,cx,cy,radius,color,el.closest('.mur350-zone')?.dataset.v220Filter,reduced?.matches?3:t*.001);
+if(main359)vaporDraw359(ctx,cx,cy,radius,color,el.closest('[data-v376-zone]')?.dataset.v376Zone||el.closest('.mur350-zone')?.dataset.v220Filter,reduced?.matches?3:t*.001,small376);
 ctx.globalCompositeOperation = 'lighter';
-for (const p of el.classList.contains('mur350-orb')?mistPoints350:points) {
+for (const p of main359&&!small376?mistPoints350:points) {
 const x = p.x * co - p.z * si, z = p.x * si + p.z * co;
 const depth = (z + 1) * .5, perspective = 2.85 / (2.85 - z * .24);
 const r = Math.round(color[0] + (255 - color[0]) * (depth * .47));
@@ -15240,7 +15247,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   return null;
  }
  window.MUR_BACK_360={target};
- function localTarget(p){return p?.querySelector('.mur350-subhead>button')||p?.querySelector(':scope > .mur-b152-close');}
+ function localTarget(p){return p?.querySelector('[data-v376-back],.mur350-subhead>button')||p?.querySelector(':scope > .mur-b152-close');}
  function toggle(el,name,on){if(el&&el.hasAttribute(name)!==on)el.toggleAttribute(name,on);}
  function sync(){
   const p=active(),orb=document.querySelector('.app>.top .brand .mur-section-brand-orb'),dest=target();
@@ -15590,4 +15597,52 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  else window.addEventListener('load',()=>setTimeout(start,450),{once:true});
  // Si une vidéo ou une ressource traîne, ne pas attendre indéfiniment.
  setTimeout(start,2500);
+})();
+
+/* V376 — Séances guidées : liste aérée, fiche individuelle, lancement natif direct. */
+;(()=>{
+ const st=document.createElement('style');st.id='mur-v376-guided-detail';
+ st.textContent=`
+ html body #breath#breath.active.mur-b152-settings:not(.mur-b154-fullscreen)>section.card:first-of-type:has(.mur376-guide){
+   overflow:hidden!important;overscroll-behavior:none!important;
+   padding:clamp(10px,2dvh,22px) clamp(12px,4vw,24px)!important;
+ }
+ html body #breath#breath.active.mur-b152-settings:not(.mur-b154-fullscreen)>section.card:first-of-type>.mur-v219-screen:has(.mur376-guide){
+   height:100%!important;min-height:0!important;max-height:100%!important;padding:0!important;gap:0!important;overflow:hidden!important;
+ }
+ html body #breath .mur376-guide{display:flex;flex-direction:column;flex:1 1 0!important;min-height:0;width:100%;gap:clamp(8px,1.5dvh,15px);color:#f3faff;box-sizing:border-box;overflow:hidden;}
+ html body #breath .mur376-guide [hidden]{display:none!important;}
+ html body #breath .mur376-guide .mur-v219-top{flex:none!important;min-height:38px!important;padding:0!important;margin:0!important;}
+ html body #breath .mur376-heading{flex:none;display:flex;flex-direction:column;gap:5px;padding-bottom:clamp(7px,1.3dvh,12px);position:relative;}
+ html body #breath .mur376-heading::after{content:'';position:absolute;left:0;right:0;bottom:0;height:1px;background:linear-gradient(90deg,var(--mur372-trend,var(--mur376-accent)),transparent);box-shadow:0 0 8px color-mix(in srgb,var(--mur372-trend,var(--mur376-accent)) 40%,transparent);}
+ html body #breath#breath .mur376-heading .mur-v219-title{margin:0!important;font-size:clamp(21px,6vw,31px)!important;font-weight:650!important;line-height:1.12!important;letter-spacing:-.025em!important;text-align:left!important;}
+ html body #breath#breath .mur376-heading .mur-v219-title::after{display:none!important;content:none!important;}
+ html body #breath .mur376-subtitle{margin:0!important;font-size:clamp(12px,3.6vw,16px);line-height:1.3;color:#dceef6;}
+ html body #breath .mur376-list .mur376-subtitle{letter-spacing:.12em;color:var(--mur376-accent);}
+ html body #breath .mur376-sessions{display:grid;grid-template-rows:repeat(var(--mur376-count),minmax(0,1fr));gap:clamp(8px,2dvh,17px);flex:1 1 0;min-height:0;padding:clamp(7px,2dvh,18px) 0 clamp(10px,2.5dvh,22px);}
+ html body #breath .mur376-choice{display:grid;grid-template-columns:minmax(46px,23%) minmax(0,1fr) 14px;align-items:center;gap:clamp(5px,2vw,13px);min-height:0;width:100%;padding:6px 10px!important;text-align:left;border:1px solid color-mix(in srgb,var(--mur376-accent) 46%,#16354a)!important;border-radius:16px!important;background:linear-gradient(145deg,#102f4188,#071e2ccc)!important;color:#f3faff;cursor:pointer;overflow:hidden;touch-action:manipulation;}
+ html body #breath .mur376-copy{display:grid;gap:5px;min-width:0;z-index:3;}
+ html body #breath .mur376-copy b{font-size:clamp(14px,4.4vw,20px);line-height:1.17;font-weight:650;overflow-wrap:anywhere;}
+ html body #breath .mur376-copy small{font-size:clamp(11px,3.4vw,14px);line-height:1.25;color:#dceef6;}
+ html body #breath .mur376-chevron{font-size:26px;color:#eafaf9;z-index:3;text-align:right;}
+ html body #breath#breath .mur376-choice .mur376-orb.mur350-orb{width:min(100%,clamp(49px,10dvh,82px))!important;height:auto!important;aspect-ratio:1;justify-self:center;flex:none!important;}
+ html body #breath .mur376-hero{display:grid;place-items:center;flex:1 1 0;min-height:0;overflow:hidden;container-type:size;}
+ html body #breath#breath .mur376-hero .mur376-orb.mur350-orb{width:clamp(70px,25dvh,220px)!important;width:min(66cqh,70cqw,260px)!important;max-width:100%!important;min-width:0!important;height:auto!important;aspect-ratio:1;flex:none!important;}
+ html body #breath .mur376-explanation{flex:none!important;margin:0!important;padding:0!important;background:none!important;border:0!important;gap:0!important;}
+ html body #breath .mur376-explanation .mur362-breath-note{padding:clamp(10px,2dvh,18px)!important;border-radius:16px!important;}
+ html body #breath .mur376-explanation .mur362-breath-note b{font-size:clamp(14px,4.3vw,19px)!important;}
+ html body #breath .mur376-explanation .mur362-breath-note p{font-size:clamp(13px,3.7vw,16px)!important;line-height:1.42!important;}
+ html body #breath .mur376-safety{font-size:11px;line-height:1.25;color:#b7ccd6;text-align:center;margin:0!important;flex:none;}
+ html body #breath#breath .mur376-launch{flex:none!important;min-height:48px!important;width:100%!important;border:1px solid var(--mur376-accent)!important;border-radius:999px!important;background:linear-gradient(180deg,color-mix(in srgb,var(--mur376-accent) 43%,#092e38),#09232e)!important;color:#fff!important;font-size:clamp(15px,4.5vw,19px)!important;font-weight:650!important;box-shadow:inset 0 1px 11px color-mix(in srgb,var(--mur376-accent) 38%,transparent),0 0 14px color-mix(in srgb,var(--mur376-accent) 19%,transparent)!important;margin:0 0 clamp(4px,1dvh,10px)!important;touch-action:manipulation;}
+ html body #breath .mur376-choice:focus-visible,html body #breath .mur376-launch:focus-visible{outline:2px solid #fff;outline-offset:2px;}
+ @media(max-height:650px){
+  html body #breath .mur376-guide{gap:6px;}
+  html body #breath .mur376-sessions{gap:8px;padding:5px 0;}
+  html body #breath .mur376-explanation .mur362-breath-note{padding:8px 10px!important;}
+  html body #breath .mur376-explanation .mur362-breath-note p{font-size:13px!important;line-height:1.3!important;}
+  html body #breath .mur376-launch{min-height:44px!important;}
+ }
+ html:has(#breath.active.mur-b152-settings .mur376-guide),body:has(#breath.active.mur-b152-settings .mur376-guide){overflow:hidden!important;overscroll-behavior:none!important;}
+ `;document.head.appendChild(st);
+ window.MUR_V376={version:376,feature:'guided-list-detail-direct-start'};
 })();
