@@ -11274,7 +11274,9 @@ function renderRhythm() {
   <p class="mur376-safety">${tr('Respirez sans forcer. En cas d’inconfort, revenez à un souffle naturel.','Breathe comfortably. If you feel discomfort, return to your natural breathing.')}</p>
   <button type="button" class="mur376-launch mur-v219-action" data-v219-apply="rhythm">▶ ${tr('Lancer la séance','Start session')}</button></div>`;
  }
- const choices=sessions.map(r=>`<button type="button" class="mur376-choice" data-v219-preset="${r.id}">${orb()}<span class="mur376-copy"><b>${name(r)}</b><small>${rhythm(r)} · ${duration(r)}</small></span><span class="mur376-chevron" aria-hidden="true">›</span></button>`).join('');
+ const metricIcon381=(kind)=>`<svg class="mur381-metric-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${kind==='rhythm'?'<path d="M2 12c2.5 0 2.5-6 5-6s2.5 12 5 12 2.5-12 5-12 2.5 6 5 6"/>':'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'}</svg>`;
+ const metrics381=r=>`<span class="mur381-metrics"><small class="mur381-metric mur381-rhythm">${metricIcon381('rhythm')}<span class="mur381-sr">${tr('Rythme :','Rhythm:')} </span><span>${rhythm(r)}</span></small><small class="mur381-metric mur381-duration">${metricIcon381('duration')}<span class="mur381-sr">${tr('Durée :','Duration:')} </span><span>${duration(r)}</span></small></span>`;
+ const choices=sessions.map(r=>`<button type="button" class="mur376-choice" data-v219-preset="${r.id}">${orb()}<span class="mur376-copy mur381-copy"><b>${name(r)}</b>${metrics381(r)}</span><span class="mur376-chevron" aria-hidden="true">›</span></button>`).join('');
  return `<div class="mur376-guide mur376-list" data-v376-zone="${zone[0]}" style="--mur376-accent:${zone[5]}">${head(tr('Séances guidées','Guided sessions'),colorName+' · '+tr(zone[1],zone[2]).toUpperCase())}<div class="mur376-sessions" style="--mur376-count:${sessions.length}">${choices}</div></div>`;
 }
 
@@ -15755,4 +15757,173 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  `;
  document.head.appendChild(st);
  window.MUR_V380={version:380,feature:'four-distinct-breath-signatures-shared-across-screens'};
+})();
+
+/* V381 — titre, rythme et durée : trois niveaux de lecture dans la liste des séances. */
+;(()=>{
+ const st=document.createElement('style');st.id='mur-v381-guided-metrics';
+ st.textContent=`
+ html body #breath#breath .mur376-list .mur381-copy{
+   gap:clamp(6px,1.1dvh,10px)!important;
+   align-content:center;min-width:0;
+ }
+ html body #breath#breath .mur376-list .mur381-copy>b{
+   font-weight:600!important;line-height:1.15!important;
+   overflow-wrap:break-word;
+ }
+ html body #breath#breath .mur376-list .mur381-metrics{
+   display:grid;gap:clamp(3px,.55dvh,5px);min-width:0;
+ }
+ html body #breath#breath .mur376-list .mur381-metric{
+   position:relative;display:flex;align-items:center;gap:6px;min-width:0;
+   color:#c1d7e2!important;font-size:clamp(11px,3.25vw,14px)!important;
+   font-weight:400!important;line-height:1.2!important;
+   font-variant-numeric:tabular-nums;letter-spacing:.015em!important;
+ }
+ html body #breath#breath .mur376-list .mur381-metric>span:not(.mur381-sr){
+   min-width:0;overflow-wrap:normal;
+ }
+ html body #breath#breath .mur376-list .mur381-metric-icon{
+   display:block!important;flex:0 0 auto;width:clamp(13px,3.5vw,16px)!important;
+   height:clamp(13px,3.5vw,16px)!important;max-width:none!important;
+   color:var(--mur376-accent);opacity:.92;filter:none!important;
+ }
+ html body #breath#breath .mur381-sr{
+   position:absolute!important;width:1px!important;height:1px!important;
+   margin:-1px!important;padding:0!important;overflow:hidden!important;
+   clip-path:inset(50%);white-space:nowrap;border:0!important;
+ }
+ @media(max-height:650px), (max-width:340px){
+  html body #breath#breath .mur376-list .mur381-copy{gap:4px!important;}
+  html body #breath#breath .mur376-list .mur381-metrics{gap:2px;}
+  html body #breath#breath .mur376-list .mur381-metric{font-size:11px!important;line-height:1.1!important;gap:4px;}
+  html body #breath#breath .mur376-list .mur381-metric-icon{width:12px!important;height:12px!important;}
+  html body #breath#breath .mur376-list .mur381-copy>b{font-size:clamp(13px,3.9vw,16px)!important;}
+ }
+ `;
+ document.head.appendChild(st);
+ window.MUR_V381={version:381,feature:'guided-rhythm-and-duration-icons'};
+})();
+
+/* V382 — chaque séance possède son propre cadre, sans encadrer séparément ses données. */
+;(()=>{
+ const st=document.createElement('style');st.id='mur-v382-guided-frames';
+ st.textContent=`
+ html body #breath#breath .mur376-list .mur376-sessions>.mur376-choice{
+  border:1px solid color-mix(in srgb,var(--mur376-accent) 49%,#2e4e5f)!important;
+  border-radius:18px!important;
+  background:radial-gradient(ellipse at 15% 50%,color-mix(in srgb,var(--mur376-accent) 7%,transparent),transparent 57%),linear-gradient(145deg,#122f4299,#081d2bbb)!important;
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--mur376-accent) 5%,transparent),0 4px 14px #010e1926!important;
+ }
+ html body #breath#breath .mur376-list .mur376-sessions>.mur376-choice:active{
+  border-color:color-mix(in srgb,var(--mur376-accent) 82%,#d4f8f4)!important;
+ }
+ @media(max-height:650px){
+  html body #breath#breath .mur376-list .mur376-sessions>.mur376-choice{border-radius:14px!important;}
+ }
+ `;
+ document.head.appendChild(st);
+ window.MUR_V382={version:382,feature:'individual-guided-session-frames'};
+})();
+
+/* V383 — cadres distincts pour le titre, le rythme et la durée de chaque séance. */
+;(()=>{
+ const st=document.createElement('style');st.id='mur-v383-guided-element-frames';
+ st.textContent=`
+ html body #breath#breath .mur376-list .mur381-copy{
+  gap:clamp(5px,.85dvh,8px)!important;
+ }
+ html body #breath#breath .mur376-list .mur381-copy>b{
+  display:block;box-sizing:border-box;width:fit-content;max-width:100%;
+  padding:4px 8px;
+  border:1px solid color-mix(in srgb,var(--mur376-accent) 37%,#2b4758)!important;
+  border-radius:8px;
+  background:linear-gradient(145deg,#173648a0,#0a2230aa);
+ }
+ html body #breath#breath .mur376-list .mur381-metrics{
+  display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;min-width:0;
+ }
+ html body #breath#breath .mur376-list .mur381-metric{
+  display:inline-flex;flex:0 0 auto;box-sizing:border-box;max-width:100%;
+  padding:3px 6px;gap:5px;
+  border:1px solid color-mix(in srgb,var(--mur376-accent) 32%,#294655)!important;
+  border-radius:7px;
+  background:color-mix(in srgb,var(--mur376-accent) 5%,#0a2433);
+ }
+ html body #breath#breath .mur376-list .mur381-metric>span:not(.mur381-sr){
+  white-space:nowrap;
+ }
+ @media(max-height:650px),(max-width:340px){
+  html body #breath#breath .mur376-list .mur381-copy{gap:3px!important;}
+  html body #breath#breath .mur376-list .mur381-copy>b{padding:3px 5px;}
+  html body #breath#breath .mur376-list .mur381-metrics{gap:3px;}
+  html body #breath#breath .mur376-list .mur381-metric{padding:2px 4px;gap:4px;}
+ }
+ `;
+ document.head.appendChild(st);
+ window.MUR_V383={version:383,feature:'individual-title-rhythm-duration-frames'};
+})();
+
+/* V384 — finition cristal fumé des cartes respiratoires et de leurs trois cadres. */
+;(()=>{
+ const st=document.createElement('style');st.id='mur-v384-guided-luxury';
+ st.textContent=`
+ html body #breath#breath .mur376-list .mur376-sessions>.mur376-choice{
+  border:1px solid transparent!important;
+  background:
+   radial-gradient(ellipse at 14% 50%,color-mix(in srgb,var(--mur376-accent) 8%,transparent),transparent 55%) padding-box,
+   linear-gradient(145deg,#102838,#071825) padding-box,
+   linear-gradient(135deg,color-mix(in srgb,var(--mur376-accent) 36%,#314756),#203b4b 46%,#173243 80%,color-mix(in srgb,var(--mur376-accent) 20%,#29404f)) border-box!important;
+  box-shadow:inset 0 1px 0 #d4edf012,0 5px 14px #020a153a!important;
+ }
+ html body #breath#breath .mur376-list .mur376-sessions>.mur376-choice::before{
+  left:10%;width:42%;opacity:.65;
+  background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--mur376-accent) 46%,transparent),transparent)!important;
+ }
+ html body #breath#breath .mur376-list .mur381-copy{
+  gap:clamp(5px,.95dvh,9px)!important;
+  justify-items:start;
+ }
+ html body #breath#breath .mur376-list .mur381-copy>b{
+  width:fit-content;max-width:100%;padding:4px 9px;
+  border:1px solid transparent!important;border-radius:9px;
+  background:linear-gradient(145deg,#183746,#0c2330) padding-box,
+   linear-gradient(130deg,color-mix(in srgb,var(--mur376-accent) 42%,#45535e),#35515f 45%,#233b49 83%) border-box!important;
+  box-shadow:inset 0 1px 0 #ffffff0b;
+  color:#f5fbff!important;font-weight:600!important;letter-spacing:-.023em!important;
+ }
+ html body #breath#breath .mur376-list .mur381-metrics{
+  display:flex;flex-wrap:wrap;gap:4px 6px;min-width:0;max-width:100%;align-items:center;
+ }
+ html body #breath#breath .mur376-list .mur381-metric{
+  display:inline-flex;flex:0 0 auto;box-sizing:border-box;
+  padding:3px 7px;gap:5px;max-width:100%;
+  border:1px solid transparent!important;border-radius:999px;
+  background:linear-gradient(155deg,#142f3e,#0a2130) padding-box,
+   linear-gradient(135deg,color-mix(in srgb,var(--mur376-accent) 30%,#415665),#2a414e 78%) border-box!important;
+  color:#e0edf3!important;font-weight:450!important;line-height:1.2!important;
+  box-shadow:inset 0 1px 0 #ffffff09;
+ }
+ html body #breath#breath .mur376-list .mur381-metric-icon{
+  color:color-mix(in srgb,var(--mur376-accent) 88%,#f0fbff)!important;
+  opacity:.96;
+ }
+ html body #breath#breath .mur376-list .mur376-chevron{
+  color:color-mix(in srgb,var(--mur376-accent) 66%,#b8cbd6)!important;
+ }
+ html body #breath#breath .mur376-list .mur376-sessions>.mur376-choice:active{
+  border-color:color-mix(in srgb,var(--mur376-accent) 62%,#bcdbe3)!important;
+ }
+ html body #breath#breath .mur376-list .mur376-choice:focus-visible{
+  outline:2px solid var(--mur376-accent)!important;outline-offset:-3px!important;
+ }
+ @media(max-height:650px),(max-width:340px){
+  html body #breath#breath .mur376-list .mur381-copy{gap:3px!important;}
+  html body #breath#breath .mur376-list .mur381-copy>b{padding:3px 5px;}
+  html body #breath#breath .mur376-list .mur381-metrics{gap:3px;}
+  html body #breath#breath .mur376-list .mur381-metric{padding:2px 4px;gap:4px;}
+ }
+ `;
+ document.head.appendChild(st);
+ window.MUR_V384={version:384,feature:'guided-smoked-glass-frames'};
 })();
