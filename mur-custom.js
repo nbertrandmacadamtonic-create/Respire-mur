@@ -6388,6 +6388,80 @@ document.addEventListener('DOMContentLoaded', init, { once: true });
 else
 init();
 })();
+/* V379 — un seul moteur visuel pour Respirer (couleur indépendante du mouvement). */
+;(()=>{
+ const GOLD=Math.PI*(3-Math.sqrt(5)),TAU=Math.PI*2;
+const points377=n=>Array.from({length:n},(_,i)=>{
+ const y=1-2*(i+.5)/n,r=Math.sqrt(1-y*y),a=i*GOLD;
+ return {x:r*Math.cos(a),y,z:r*Math.sin(a)};
+});
+const mini377=points377(560),hero377=points377(1360);
+function cloud359(ctx,x,y,rx,ry,angle,rgb,alpha){
+ ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(rx,ry);
+ const g=ctx.createRadialGradient(0,0,0,0,0,1);
+ g.addColorStop(0,'rgba('+rgb+','+alpha+')');
+ g.addColorStop(.42,'rgba('+rgb+','+(alpha*.52)+')');
+ g.addColorStop(.78,'rgba('+rgb+','+(alpha*.10)+')');
+ g.addColorStop(1,'rgba('+rgb+',0)');
+ ctx.fillStyle=g;ctx.fillRect(-1,-1,2,2);ctx.restore();
+}
+function draw(ctx,cx,cy,r,color,t,small,staticMotion){
+ const rgb=color.join(','),time=staticMotion?1.7:t*.001;
+ const speed=.06,twist=.32,turn=time*speed;
+ ctx.save();
+ // Translucent outer halo, leaving the interior almost entirely transparent.
+ ctx.globalCompositeOperation='source-over';
+ const halo=ctx.createRadialGradient(cx,cy,r*.77,cx,cy,r*1.62);
+ halo.addColorStop(0,'rgba('+rgb+',0)');
+ halo.addColorStop(.31,'rgba('+rgb+',.075)');
+ halo.addColorStop(.60,'rgba('+rgb+',.035)');
+ halo.addColorStop(1,'rgba('+rgb+',0)');
+ ctx.fillStyle=halo;ctx.fillRect(cx-r*1.7,cy-r*1.7,r*3.4,r*3.4);
+ // Mist comes from all around the circumference, as fine flowing wisps.
+ const count=small?8:16;
+ for(let j=0;j<count;j++){
+  const a=j*TAU/count+turn,age=(time*.072+j/count)%1;
+  const alpha=.105*Math.sin(Math.PI*age),length=r*(.24+.37*age);
+  const bend=twist*(.4+.6*Math.sin(time*.32+j));
+  const p0=a-.12,p1=a+bend*.35,p2=a+bend;
+  const x0=cx+Math.cos(p0)*r*.95,y0=cy+Math.sin(p0)*r*.95;
+  const x1=cx+Math.cos(p1)*(r+length*.35),y1=cy+Math.sin(p1)*(r+length*.35);
+  const x2=cx+Math.cos(p2)*(r+length),y2=cy+Math.sin(p2)*(r+length);
+  const g=ctx.createLinearGradient(x0,y0,x2,y2);
+  g.addColorStop(0,'rgba('+rgb+',0)');
+  g.addColorStop(.35,'rgba('+rgb+','+alpha+')');
+  g.addColorStop(.7,'rgba(218,242,250,'+(alpha*.65)+')');
+  g.addColorStop(1,'rgba('+rgb+',0)');
+  ctx.strokeStyle=g;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(x0,y0);
+  ctx.bezierCurveTo(x1,y1,x2-Math.sin(a)*r*.15,y2+Math.cos(a)*r*.15,x2,y2);
+  ctx.lineWidth=r*.16;ctx.stroke();ctx.lineWidth=r*.045;ctx.stroke();
+  cloud359(ctx,x1,y1,r*.19,r*.09,a+Math.PI/2,rgb,alpha*.43);
+ }
+ const a=staticMotion?.37:time*.25;
+ const co=Math.cos(a),si=Math.sin(a),tilt=.22,ct=Math.cos(tilt),st=Math.sin(tilt);
+ const dots=small?mini377:hero377;
+ const scale=small?Math.max(.83,Math.min(1.1,r/34)):Math.max(1,Math.min(1.65,r/72));
+ // Stable depth shading: no random frame-to-frame flicker.
+ ctx.globalCompositeOperation='lighter';
+ for(const p of dots){
+  const py=p.y*ct-p.z*st,pz=p.y*st+p.z*ct;
+  const x=p.x*co-pz*si,z=p.x*si+pz*co;
+  const d=(z+1)*.5,pers=3.1/(3.1-z*.17);
+  const px=cx+x*r*pers, yy=cy+py*r*pers;
+  const rim=1-Math.abs(z);
+  const light=Math.min(.91,.23+.58*d+.13*rim);
+  const size=(.36+.39*d+.09*rim)*scale;
+  ctx.fillStyle='rgb('+color.map(c=>Math.round(c+(255-c)*(.20+.56*d))).join(',')+')';
+  ctx.globalAlpha=light*.15;
+  ctx.beginPath();ctx.arc(px,yy,size*2.05,0,TAU);ctx.fill();
+  ctx.globalAlpha=light;
+  ctx.beginPath();ctx.arc(px,yy,size,0,TAU);ctx.fill();
+ }
+ ctx.restore();
+}
+ window.MUR_BREATH_SPHERE_V379={draw,rotation:.25,vaporSpeed:.072};
+})();
 (() => {
 'use strict';
 if (window.MUR_BREATH_KIS_STYLE_V155)
@@ -6567,22 +6641,24 @@ queueMicrotask(() => beginColorChange(sessionActive(page) ? currentProtocolRGB()
 window.addEventListener('storage', () => { if (orb.dataset.murBreathColorMode !== 'protocol' && !sessionActive(page))
 beginColorChange(neuroFlexRGB()); });
 const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+let lastVisualFrame=-Infinity;
 function renderFrame(ts) {
 requestAnimationFrame(renderFrame);
 syncTarget(ts);
-if (document.hidden || !page.classList.contains('active'))
+if (document.hidden || !page.classList.contains('active') || page.classList.contains('mur-b152-settings'))
 return;
-const size = Math.max(64, orb.offsetWidth || 0);
-if (!size)
-return;
-const dpr = Math.min(window.devicePixelRatio || 1, 2);
-const physical = Math.round(size * dpr);
-if (canvas.width !== physical || canvas.height !== physical) {
-canvas.width = physical;
-canvas.height = physical;
+if (ts-lastVisualFrame<1000/30) return;
+lastVisualFrame=ts;
+const size = orb.offsetWidth || 0;
+if (size<8) return;
+const canvasSize=size*1.5;
+const dpr = Math.min(window.devicePixelRatio || 1,2);
+const physical=Math.round(canvasSize*dpr);
+if(canvas.width!==physical||canvas.height!==physical){
+ canvas.width=physical;canvas.height=physical;
 }
-ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-ctx.clearRect(0, 0, size, size);
+ctx.setTransform(dpr,0,0,dpr,0,0);
+ctx.clearRect(0,0,canvasSize,canvasSize);
 const baseColor = (!displayColor || !toColor) ? neuroFlexRGB() : toColor;
 if (!displayColor) {
 displayColor = [...baseColor];
@@ -6592,46 +6668,8 @@ toColor = [...baseColor];
 const p = changedAt ? Math.max(0, Math.min(1, (ts - changedAt) / 560)) : 1;
 const eased = p * p * (3 - 2 * p);
 displayColor = mix(fromColor || toColor, toColor || fromColor, eased);
-const center = size / 2;
-const radius = size * 0.40;
-const angle = reduced?.matches ? 0.34 : ts * 0.00016;
-const ca = Math.cos(angle), sa = Math.sin(angle);
-const tilt = 0.15;
-const ct = Math.cos(tilt), st = Math.sin(tilt);
-const near = tint(displayColor, 0.48);
-const far = shade(displayColor, 0.10);
-const glow = ctx.createRadialGradient(center, center, size * 0.02, center, center, size * 0.50);
-glow.addColorStop(0, `rgba(${displayColor[0]},${displayColor[1]},${displayColor[2]},0.15)`);
-glow.addColorStop(0.52, `rgba(${displayColor[0]},${displayColor[1]},${displayColor[2]},0.04)`);
-glow.addColorStop(1, `rgba(${displayColor[0]},${displayColor[1]},${displayColor[2]},0)`);
-ctx.fillStyle = glow;
-ctx.fillRect(0, 0, size, size);
-const projected = POINTS.map(pnt => {
-const x = pnt.x * ca - pnt.z * sa;
-const z = pnt.x * sa + pnt.z * ca;
-const y2 = pnt.y * ct - z * st;
-const z2 = pnt.y * st + z * ct;
-return { x, y: y2, z: z2, seed: pnt.seed };
-}).sort((a, b) => a.z - b.z);
-ctx.globalCompositeOperation = 'lighter';
-for (const pnt of projected) {
-const perspective = 2.8 / (2.8 - pnt.z * 0.28);
-const depth = (pnt.z + 1) * 0.5;
-const sx = center + pnt.x * radius * perspective;
-const sy = center + pnt.y * radius * perspective;
-const rr = Math.round(far[0] + (near[0] - far[0]) * depth);
-const gg = Math.round(far[1] + (near[1] - far[1]) * depth);
-const bb = Math.round(far[2] + (near[2] - far[2]) * depth);
-const alpha = 0.24 + depth * 0.72;
-const dot = 0.80 + depth * 0.72 + pnt.seed * 0.18;
-ctx.globalAlpha = alpha;
-ctx.fillStyle = `rgb(${rr},${gg},${bb})`;
-ctx.beginPath();
-ctx.arc(sx, sy, dot, 0, TAU);
-ctx.fill();
-}
-ctx.globalAlpha = 1;
-ctx.globalCompositeOperation = 'source-over';
+const center = canvasSize / 2;
+window.MUR_BREATH_SPHERE_V379.draw(ctx,center,center,size*.40,displayColor,ts,size<100,!!reduced?.matches);
 }
 beginColorChange(neuroFlexRGB(), 0);
 requestAnimationFrame(renderFrame);
@@ -11716,6 +11754,12 @@ canvas.height = ch;
 }
 ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 ctx.clearRect(0, 0, width, height);
+ if(kind==='main'){
+  const raw=document.getElementById('orb')?.style.getPropertyValue('--mur-breath-live-rgb')||'';
+  const rgb=raw.split(',').map(Number);
+  window.MUR_BREATH_SPHERE_V379.draw(ctx,width/2,height/2,Math.min(width,height)*.36,rgb.length===3&&rgb.every(Number.isFinite)?rgb:[71,231,173],time,true,!!reduced?.matches);
+  continue;
+ }
 const phi = reduced?.matches ? .35 : time * (kind === 'main' ? .00019 : .00034);
 const co = Math.cos(phi), si = Math.sin(phi), radius = Math.min(width, height) * (kind === 'main' ? .43 : .40);
 const cx = width / 2, cy = height / 2;
@@ -11779,105 +11823,6 @@ const points = Array.from({ length: COUNT }, (_, i) => {
 const y = 1 - 2 * (i + .5) / COUNT, r = Math.sqrt(Math.max(0, 1 - y * y)), a = i * GOLD;
 return { x: r * Math.cos(a), y, z: r * Math.sin(a) };
 });
-// V377 — fine, luminous 3D particle shell, no opaque central mist.
-const points377=n=>Array.from({length:n},(_,i)=>{
- const y=1-2*(i+.5)/n,r=Math.sqrt(1-y*y),a=i*GOLD;
- return {x:r*Math.cos(a),y,z:r*Math.sin(a)};
-});
-const mini377=points377(560),hero377=points377(1360);
-const mistPoints350=Array.from({length:860},(_,i)=>{const y=1-2*(i+.5)/860,r=Math.sqrt(1-y*y),a=i*GOLD;return {x:r*Math.cos(a),y,z:r*Math.sin(a)};});
-// V359 : signatures de vapeur radiale, uniquement pour les quatre univers.
-const vapor359=[
- {count:52,speed:.065,extent:43,width:48,height:25,opacity:.16,twist:.20},
- {count:32,speed:.12,extent:60,width:38,height:11,opacity:.15,twist:.95},
- {count:46,speed:.09,extent:50,width:28,height:21,opacity:.095,twist:.06},
- {count:28,speed:.24,extent:76,width:40,height:7,opacity:.18,twist:.15}
-];
-function cloud359(ctx,x,y,rx,ry,angle,rgb,alpha){
- ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(rx,ry);
- const g=ctx.createRadialGradient(0,0,0,0,0,1);
- g.addColorStop(0,'rgba('+rgb+','+alpha+')');
- g.addColorStop(.42,'rgba('+rgb+','+(alpha*.52)+')');
- g.addColorStop(.78,'rgba('+rgb+','+(alpha*.10)+')');
- g.addColorStop(1,'rgba('+rgb+',0)');
- ctx.fillStyle=g;ctx.fillRect(-1,-1,2,2);ctx.restore();
-}
-function vaporDraw359(ctx,cx,cy,r,color,zone,t,small=false){
- const i=Math.max(0,['rouge','orange','vert','bleu'].indexOf(zone)), p=vapor359[i], k=r/84, rgb=color.join(',');
- ctx.save();ctx.globalCompositeOperation='screen';
- cloud359(ctx,cx,cy,r*1.37,r*1.37,0,rgb,i===0?.24:.13);
- const count=small?Math.min(14,p.count):p.count;
- for(let j=0;j<count;j++){
-  const age=(t*p.speed+j/count)%1,base=j*GOLD;
-  let a=base+Math.sin(age*5+j)*p.twist;
-  if(i===1)a+=age*1.8+t*.24;
-  if(i===0)a+=Math.sin(t*.22+j)*.22;
-  if(i===2)a=base+t*.08;
-  const pulse=i===3?1+.11*Math.sin(t*3+j%4):i===1?1+.08*Math.sin(t*1.7+base*3):1;
-  const d=r*.73+age*p.extent*k*pulse;
-  const x=cx+Math.cos(a)*d,y=cy+Math.sin(a)*d,alpha=Math.sin(Math.PI*age)*p.opacity;
-  const dir=i===1?a+Math.PI/2:i===0?a+.7:a;
-  cloud359(ctx,x,y,p.width*k*(.5+age*.65),p.height*k*(.8+age*.5),dir,rgb,alpha);
-  cloud359(ctx,x,y,p.width*k*.72,p.height*k*.82,dir+.28,'216,237,249',alpha*.32);
- }
- ctx.restore();
-}
-function draw377(ctx,cx,cy,r,color,zone,t,small,index,staticMotion){
- const zi=Math.max(0,['rouge','orange','vert','bleu'].indexOf(zone));
- const rgb=color.join(','),time=staticMotion?1.7:t*.001,indexPhase=index*.34;
- const speed=[.06,.10,.045,.14][zi],twist=[.32,.78,.17,.38][zi],turn=time*speed+indexPhase;
- ctx.save();
- // Translucent outer halo, leaving the interior almost entirely transparent.
- ctx.globalCompositeOperation='source-over';
- const halo=ctx.createRadialGradient(cx,cy,r*.77,cx,cy,r*1.62);
- halo.addColorStop(0,'rgba('+rgb+',0)');
- halo.addColorStop(.31,'rgba('+rgb+',.075)');
- halo.addColorStop(.60,'rgba('+rgb+',.035)');
- halo.addColorStop(1,'rgba('+rgb+',0)');
- ctx.fillStyle=halo;ctx.fillRect(cx-r*1.7,cy-r*1.7,r*3.4,r*3.4);
- // Mist comes from all around the circumference, as fine flowing wisps.
- const count=small?8:16;
- for(let j=0;j<count;j++){
-  const a=j*TAU/count+turn,age=(time*[.072,.11,.052,.17][zi]+j/count)%1;
-  const alpha=.105*Math.sin(Math.PI*age),length=r*(.24+.37*age);
-  const bend=twist*(.4+.6*Math.sin(time*.32+j));
-  const p0=a-.12,p1=a+bend*.35,p2=a+bend;
-  const x0=cx+Math.cos(p0)*r*.95,y0=cy+Math.sin(p0)*r*.95;
-  const x1=cx+Math.cos(p1)*(r+length*.35),y1=cy+Math.sin(p1)*(r+length*.35);
-  const x2=cx+Math.cos(p2)*(r+length),y2=cy+Math.sin(p2)*(r+length);
-  const g=ctx.createLinearGradient(x0,y0,x2,y2);
-  g.addColorStop(0,'rgba('+rgb+',0)');
-  g.addColorStop(.35,'rgba('+rgb+','+alpha+')');
-  g.addColorStop(.7,'rgba(218,242,250,'+(alpha*.65)+')');
-  g.addColorStop(1,'rgba('+rgb+',0)');
-  ctx.strokeStyle=g;ctx.lineCap='round';
-  ctx.beginPath();ctx.moveTo(x0,y0);
-  ctx.bezierCurveTo(x1,y1,x2-Math.sin(a)*r*.15,y2+Math.cos(a)*r*.15,x2,y2);
-  ctx.lineWidth=r*.16;ctx.stroke();ctx.lineWidth=r*.045;ctx.stroke();
-  cloud359(ctx,x1,y1,r*.19,r*.09,a+Math.PI/2,rgb,alpha*.43);
- }
- const a=staticMotion?.37+indexPhase:time*.25+indexPhase;
- const co=Math.cos(a),si=Math.sin(a),tilt=.22,ct=Math.cos(tilt),st=Math.sin(tilt);
- const dots=small?mini377:hero377;
- const scale=small?Math.max(.83,Math.min(1.1,r/34)):Math.max(1,Math.min(1.65,r/72));
- // Stable depth shading: no random frame-to-frame flicker.
- ctx.globalCompositeOperation='lighter';
- for(const p of dots){
-  const py=p.y*ct-p.z*st,pz=p.y*st+p.z*ct;
-  const x=p.x*co-pz*si,z=p.x*si+pz*co;
-  const d=(z+1)*.5,pers=3.1/(3.1-z*.17);
-  const px=cx+x*r*pers, yy=cy+py*r*pers;
-  const rim=1-Math.abs(z);
-  const light=Math.min(.91,.23+.58*d+.13*rim);
-  const size=(.36+.39*d+.09*rim)*scale;
-  ctx.fillStyle='rgb('+color.map(c=>Math.round(c+(255-c)*(.20+.56*d))).join(',')+')';
-  ctx.globalAlpha=light*.15;
-  ctx.beginPath();ctx.arc(px,yy,size*2.05,0,TAU);ctx.fill();
-  ctx.globalAlpha=light;
-  ctx.beginPath();ctx.arc(px,yy,size,0,TAU);ctx.fill();
- }
- ctx.restore();
-}
 const components = new Map();
 const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)');
 function colorOf(el) {
@@ -11949,13 +11894,12 @@ ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 ctx.clearRect(0, 0, w, h);
 const a = reduced?.matches ? .32 + index * .08 : t * .00042 + index * .23;
 const co = Math.cos(a), si = Math.sin(a), radius = Math.min(baseW, baseH) * .415, cx = w / 2, cy = h / 2;
-if(el.classList.contains('mur376-orb')){
- draw377(ctx,cx,cy,Math.min(baseW,baseH)*.435,color,el.closest('[data-v376-zone]')?.dataset.v376Zone,t,small376,index,!!reduced?.matches);
- continue;
-}
-if(main359)vaporDraw359(ctx,cx,cy,radius,color,el.closest('.mur350-zone')?.dataset.v220Filter,reduced?.matches?3:t*.001,false);
+ if(main359){
+  window.MUR_BREATH_SPHERE_V379.draw(ctx,cx,cy,Math.min(baseW,baseH)*.435,color,t,Math.min(baseW,baseH)<100,!!reduced?.matches);
+  continue;
+ }
 ctx.globalCompositeOperation = 'lighter';
-for (const p of main359&&!small376?mistPoints350:points) {
+for (const p of points) {
 const x = p.x * co - p.z * si, z = p.x * si + p.z * co;
 const depth = (z + 1) * .5, perspective = 2.85 / (2.85 - z * .24);
 const r = Math.round(color[0] + (255 - color[0]) * (depth * .47));
@@ -15771,4 +15715,25 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  `;
  document.head.appendChild(style);
  window.MUR_V378={version:378,feature:'statistics-menu-title-spacing'};
+})();
+
+
+/* V379 — mêmes particules et même brume dans les menus, fiches et séances. */
+;(()=>{
+ const st=document.createElement('style');st.id='mur-v379-breath-sphere';
+ st.textContent=`
+ html body #breath#breath .mur350-orb.mur-v219-globe{
+  background:transparent!important;box-shadow:none!important;border:0!important;overflow:visible!important;
+ }
+ html body #breath#breath .mur350-orb>.mur350-mist{display:none!important;}
+ html body #breath#breath .mur350-orb>canvas{filter:none!important;opacity:1!important;}
+ html body #breath#breath #orb.mur-breath-particle-orb{overflow:visible!important;}
+ html body #breath#breath #orb.mur-breath-particle-orb::before,
+ html body #breath#breath #orb.mur-breath-particle-orb::after{content:none!important;display:none!important;}
+ html body #breath#breath #orb.mur-breath-particle-orb>.mur-breath-points-v155{
+  inset:-25%!important;width:150%!important;height:150%!important;max-width:none!important;max-height:none!important;border-radius:0!important;
+ }
+ `;
+ document.head.appendChild(st);
+ window.MUR_V379={version:379,feature:'shared-breath-sphere-animation'};
 })();
