@@ -16121,3 +16121,35 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
  window.MUR_V388={version:388,feature:'exercise-sequence-viewport-stability'};
 })();
+
+/* V389 — finition typographique du seul recto Ici & Maintenant. */
+;(()=>{
+ const id='mur-v389-now-front-title';
+ if(document.getElementById(id))return;
+ const st=document.createElement('style');st.id=id;
+ const title='html body #mur291-now-page[open] .mur291-content:has(>.mur293-visual>.mur293-front:not([hidden])) > #mur291-now-title';
+ st.textContent=`
+ ${title}{
+  font-family:inherit!important;font-size:clamp(27px,7.4vw,36px)!important;
+  font-weight:600!important;letter-spacing:-.032em!important;line-height:1.12!important;
+  text-align:left!important;text-transform:none!important;color:#f1fbff!important;
+  text-shadow:0 1px 12px rgba(137,216,233,.12)!important;
+  border:0!important;box-shadow:none!important;
+ }
+ @supports ((background-clip:text) or (-webkit-background-clip:text)){
+  ${title}{
+   background:linear-gradient(105deg,#ffffff 8%,#f1faff 55%,#c7e4ee 100%)!important;
+   -webkit-background-clip:text!important;background-clip:text!important;
+   -webkit-text-fill-color:transparent!important;
+  }
+ }
+ @media(max-height:650px),(max-width:345px){
+  ${title}{font-size:clamp(23px,6.5vw,29px)!important;}
+ }
+ @media(forced-colors:active){
+  ${title}{background:none!important;color:CanvasText!important;-webkit-text-fill-color:CanvasText!important;text-shadow:none!important;}
+ }
+ `;
+ document.head.appendChild(st);
+ window.MUR_V389={version:389,feature:'premium-here-and-now-front-heading'};
+})();
