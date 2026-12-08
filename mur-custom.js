@@ -6388,14 +6388,31 @@ document.addEventListener('DOMContentLoaded', init, { once: true });
 else
 init();
 })();
-/* V379 — un seul moteur visuel pour Respirer (couleur indépendante du mouvement). */
+/* V380 — les quatre signatures V359 restent distinctes, partagées par toutes les vues. */
 ;(()=>{
- const GOLD=Math.PI*(3-Math.sqrt(5)),TAU=Math.PI*2;
-const points377=n=>Array.from({length:n},(_,i)=>{
- const y=1-2*(i+.5)/n,r=Math.sqrt(1-y*y),a=i*GOLD;
- return {x:r*Math.cos(a),y,z:r*Math.sin(a)};
-});
-const mini377=points377(560),hero377=points377(1360);
+ const GOLD=Math.PI*(3-Math.sqrt(5)), TAU=Math.PI*2;
+ const colors={rouge:[255,80,87],orange:[255,173,50],vert:[81,233,152],bleu:[72,186,255]};
+ const points=n=>Array.from({length:n},(_,i)=>{
+  const y=1-2*(i+.5)/n,r=Math.sqrt(1-y*y),a=i*GOLD;
+  return {x:r*Math.cos(a),y,z:r*Math.sin(a)};
+ });
+ const mini=points(560),large=points(860),hero=points(1360);
+ function zoneForColor(rgb){
+  if(!rgb||rgb.length!==3||!rgb.every(Number.isFinite))return 'vert';
+  const norm=v=>{const max=Math.max(...v)||1;return v.map(x=>x/max);};
+  const x=norm(rgb);
+  return Object.keys(colors).reduce((best,k)=>{
+   const distance=key=>norm(colors[key]).reduce((sum,c,i)=>sum+(c-x[i])**2,0);
+   return distance(k)<distance(best)?k:best;
+  },'vert');
+ }
+// V359 : signatures de vapeur radiale, uniquement pour les quatre univers.
+const vapor359=[
+ {count:52,speed:.065,extent:43,width:48,height:25,opacity:.16,twist:.20},
+ {count:32,speed:.12,extent:60,width:38,height:11,opacity:.15,twist:.95},
+ {count:46,speed:.09,extent:50,width:28,height:21,opacity:.095,twist:.06},
+ {count:28,speed:.24,extent:76,width:40,height:7,opacity:.18,twist:.15}
+];
 function cloud359(ctx,x,y,rx,ry,angle,rgb,alpha){
  ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(rx,ry);
  const g=ctx.createRadialGradient(0,0,0,0,0,1);
@@ -6405,62 +6422,48 @@ function cloud359(ctx,x,y,rx,ry,angle,rgb,alpha){
  g.addColorStop(1,'rgba('+rgb+',0)');
  ctx.fillStyle=g;ctx.fillRect(-1,-1,2,2);ctx.restore();
 }
-function draw(ctx,cx,cy,r,color,t,small,staticMotion){
- const rgb=color.join(','),time=staticMotion?1.7:t*.001;
- const speed=.06,twist=.32,turn=time*speed;
- ctx.save();
- // Translucent outer halo, leaving the interior almost entirely transparent.
- ctx.globalCompositeOperation='source-over';
- const halo=ctx.createRadialGradient(cx,cy,r*.77,cx,cy,r*1.62);
- halo.addColorStop(0,'rgba('+rgb+',0)');
- halo.addColorStop(.31,'rgba('+rgb+',.075)');
- halo.addColorStop(.60,'rgba('+rgb+',.035)');
- halo.addColorStop(1,'rgba('+rgb+',0)');
- ctx.fillStyle=halo;ctx.fillRect(cx-r*1.7,cy-r*1.7,r*3.4,r*3.4);
- // Mist comes from all around the circumference, as fine flowing wisps.
- const count=small?8:16;
+function vaporDraw359(ctx,cx,cy,r,color,zone,t,small=false){
+ const i=Math.max(0,['rouge','orange','vert','bleu'].indexOf(zone)), p=vapor359[i], k=r/84, rgb=color.join(',');
+ ctx.save();ctx.globalCompositeOperation='screen';
+ cloud359(ctx,cx,cy,r*1.37,r*1.37,0,rgb,i===0?.24:.13);
+ const count=small?Math.min(14,p.count):p.count;
  for(let j=0;j<count;j++){
-  const a=j*TAU/count+turn,age=(time*.072+j/count)%1;
-  const alpha=.105*Math.sin(Math.PI*age),length=r*(.24+.37*age);
-  const bend=twist*(.4+.6*Math.sin(time*.32+j));
-  const p0=a-.12,p1=a+bend*.35,p2=a+bend;
-  const x0=cx+Math.cos(p0)*r*.95,y0=cy+Math.sin(p0)*r*.95;
-  const x1=cx+Math.cos(p1)*(r+length*.35),y1=cy+Math.sin(p1)*(r+length*.35);
-  const x2=cx+Math.cos(p2)*(r+length),y2=cy+Math.sin(p2)*(r+length);
-  const g=ctx.createLinearGradient(x0,y0,x2,y2);
-  g.addColorStop(0,'rgba('+rgb+',0)');
-  g.addColorStop(.35,'rgba('+rgb+','+alpha+')');
-  g.addColorStop(.7,'rgba(218,242,250,'+(alpha*.65)+')');
-  g.addColorStop(1,'rgba('+rgb+',0)');
-  ctx.strokeStyle=g;ctx.lineCap='round';
-  ctx.beginPath();ctx.moveTo(x0,y0);
-  ctx.bezierCurveTo(x1,y1,x2-Math.sin(a)*r*.15,y2+Math.cos(a)*r*.15,x2,y2);
-  ctx.lineWidth=r*.16;ctx.stroke();ctx.lineWidth=r*.045;ctx.stroke();
-  cloud359(ctx,x1,y1,r*.19,r*.09,a+Math.PI/2,rgb,alpha*.43);
- }
- const a=staticMotion?.37:time*.25;
- const co=Math.cos(a),si=Math.sin(a),tilt=.22,ct=Math.cos(tilt),st=Math.sin(tilt);
- const dots=small?mini377:hero377;
- const scale=small?Math.max(.83,Math.min(1.1,r/34)):Math.max(1,Math.min(1.65,r/72));
- // Stable depth shading: no random frame-to-frame flicker.
- ctx.globalCompositeOperation='lighter';
- for(const p of dots){
-  const py=p.y*ct-p.z*st,pz=p.y*st+p.z*ct;
-  const x=p.x*co-pz*si,z=p.x*si+pz*co;
-  const d=(z+1)*.5,pers=3.1/(3.1-z*.17);
-  const px=cx+x*r*pers, yy=cy+py*r*pers;
-  const rim=1-Math.abs(z);
-  const light=Math.min(.91,.23+.58*d+.13*rim);
-  const size=(.36+.39*d+.09*rim)*scale;
-  ctx.fillStyle='rgb('+color.map(c=>Math.round(c+(255-c)*(.20+.56*d))).join(',')+')';
-  ctx.globalAlpha=light*.15;
-  ctx.beginPath();ctx.arc(px,yy,size*2.05,0,TAU);ctx.fill();
-  ctx.globalAlpha=light;
-  ctx.beginPath();ctx.arc(px,yy,size,0,TAU);ctx.fill();
+  const age=(t*p.speed+j/count)%1,base=j*GOLD;
+  let a=base+Math.sin(age*5+j)*p.twist;
+  if(i===1)a+=age*1.8+t*.24;
+  if(i===0)a+=Math.sin(t*.22+j)*.22;
+  if(i===2)a=base+t*.08;
+  const pulse=i===3?1+.11*Math.sin(t*3+j%4):i===1?1+.08*Math.sin(t*1.7+base*3):1;
+  const d=r*.73+age*p.extent*k*pulse;
+  const x=cx+Math.cos(a)*d,y=cy+Math.sin(a)*d,alpha=Math.sin(Math.PI*age)*p.opacity;
+  const dir=i===1?a+Math.PI/2:i===0?a+.7:a;
+  cloud359(ctx,x,y,p.width*k*(.5+age*.65),p.height*k*(.8+age*.5),dir,rgb,alpha);
+  cloud359(ctx,x,y,p.width*k*.72,p.height*k*.82,dir+.28,'216,237,249',alpha*.32);
  }
  ctx.restore();
 }
- window.MUR_BREATH_SPHERE_V379={draw,rotation:.25,vaporSpeed:.072};
+
+ function draw(ctx,cx,cy,r,color,zone,t,small,staticMotion){
+  zone=Object.prototype.hasOwnProperty.call(colors,zone)?zone:zoneForColor(color);
+  // Same absolute clock and geometry for a zone on each page, with scale-specific density.
+  const time=staticMotion?3:t*.001;
+  vaporDraw359(ctx,cx,cy,r,color,zone,time,small);
+  const angle=staticMotion?.32:t*.00042,co=Math.cos(angle),si=Math.sin(angle);
+  const dots=small?mini:r>75?hero:large;
+  const scale=small?Math.max(.82,Math.min(1.1,r/34)):Math.max(1,Math.min(1.65,r/72));
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  for(const p of dots){
+   const x=p.x*co-p.z*si,z=p.x*si+p.z*co;
+   const depth=(z+1)*.5,perspective=2.85/(2.85-z*.24);
+   ctx.fillStyle='rgb('+color.map(c=>Math.round(c+(255-c)*depth*.47)).join(',')+')';
+   ctx.globalAlpha=.24+.75*depth;
+   ctx.beginPath();
+   ctx.arc(cx+x*r*perspective,cy+p.y*r*perspective,(.28+.48*depth)*scale,0,TAU);
+   ctx.fill();
+  }
+  ctx.restore();
+ }
+ window.MUR_BREATH_SPHERE_V380={draw,colors,zoneForColor};
 })();
 (() => {
 'use strict';
@@ -6608,6 +6611,8 @@ changedAt = now;
 orb.style.setProperty('--mur-breath-live-rgb', next.join(','));
 }
 function targetRGB() {
+const guided=window.MUR_BREATH_SPHERE_V380.colors[page.dataset.mur380GuidedZone];
+if(guided)return guided;
 const mode = orb.dataset.murBreathColorMode;
 return mode === 'protocol' || sessionActive(page)
 ? currentProtocolRGB()
@@ -6635,28 +6640,38 @@ document.getElementById('protocolSelect')?.addEventListener('change', () => begi
 document.getElementById('breathSlider')?.addEventListener('change', () => beginColorChange(currentProtocolRGB()));
 page.addEventListener('click', event => {
 if (event.target.closest?.('.breath-choice,[data-b152="rhythm"],.mur-b152-start')) {
-queueMicrotask(() => beginColorChange(sessionActive(page) ? currentProtocolRGB() : currentProtocolRGB()));
+queueMicrotask(() => beginColorChange(page.dataset.mur380GuidedZone ? targetRGB() : currentProtocolRGB()));
 }
 }, true);
 window.addEventListener('storage', () => { if (orb.dataset.murBreathColorMode !== 'protocol' && !sessionActive(page))
 beginColorChange(neuroFlexRGB()); });
 const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)');
-let lastVisualFrame=-Infinity;
+let guidedWasRunning=false,lastVisualFrame=-Infinity;
+function clearGuidedZone(){
+ delete page.dataset.mur380GuidedZone;
+ guidedWasRunning=false;
+}
+document.getElementById('stopBreathBtn')?.addEventListener('click',clearGuidedZone);
+document.getElementById('protocolSelect')?.addEventListener('change',clearGuidedZone);
+page.addEventListener('click',event=>{
+ if(event.target.closest?.('.breath-choice'))clearGuidedZone();
+},true);
 function renderFrame(ts) {
 requestAnimationFrame(renderFrame);
+const isOpen=page.classList.contains('active');
+const inSession=sessionActive(page)||page.classList.contains('breath-voice-only')||page.classList.contains('mur-b154-fullscreen');
+if(page.dataset.mur380GuidedZone){
+ if(!isOpen||(!inSession&&guidedWasRunning))clearGuidedZone();
+ else if(inSession)guidedWasRunning=true;
+}else guidedWasRunning=false;
 syncTarget(ts);
-if (document.hidden || !page.classList.contains('active') || page.classList.contains('mur-b152-settings'))
-return;
-if (ts-lastVisualFrame<1000/30) return;
+if(document.hidden||!isOpen||page.classList.contains('mur-b152-settings'))return;
+if(ts-lastVisualFrame<1000/30)return;
 lastVisualFrame=ts;
-const size = orb.offsetWidth || 0;
-if (size<8) return;
-const canvasSize=size*1.5;
-const dpr = Math.min(window.devicePixelRatio || 1,2);
-const physical=Math.round(canvasSize*dpr);
-if(canvas.width!==physical||canvas.height!==physical){
- canvas.width=physical;canvas.height=physical;
-}
+const size=orb.offsetWidth||0;
+if(size<8)return;
+const canvasSize=size*1.9,dpr=Math.min(window.devicePixelRatio||1,2),physical=Math.round(canvasSize*dpr);
+if(canvas.width!==physical||canvas.height!==physical){canvas.width=physical;canvas.height=physical;}
 ctx.setTransform(dpr,0,0,dpr,0,0);
 ctx.clearRect(0,0,canvasSize,canvasSize);
 const baseColor = (!displayColor || !toColor) ? neuroFlexRGB() : toColor;
@@ -6668,8 +6683,9 @@ toColor = [...baseColor];
 const p = changedAt ? Math.max(0, Math.min(1, (ts - changedAt) / 560)) : 1;
 const eased = p * p * (3 - 2 * p);
 displayColor = mix(fromColor || toColor, toColor || fromColor, eased);
-const center = canvasSize / 2;
-window.MUR_BREATH_SPHERE_V379.draw(ctx,center,center,size*.40,displayColor,ts,size<100,!!reduced?.matches);
+const center=canvasSize/2;
+const zone=page.dataset.mur380GuidedZone||window.MUR_BREATH_SPHERE_V380.zoneForColor(toColor||displayColor);
+window.MUR_BREATH_SPHERE_V380.draw(ctx,center,center,size*.40,displayColor,zone,ts,false,!!reduced?.matches);
 }
 beginColorChange(neuroFlexRGB(), 0);
 requestAnimationFrame(renderFrame);
@@ -11567,6 +11583,12 @@ ok = applyBreath({ ...state.advanced, key: 'manual' }, state.advanced.duration);
 }
 if (ok) {
 const launch=t.dataset.v219Apply==='rhythm';
+if(launch){
+ const zone=guidedZones350.find(z=>z[6].includes(state.selected));
+ if(zone)page.dataset.mur380GuidedZone=zone[0];
+}else if(t.dataset.v219Apply==='advanced'){
+ delete page.dataset.mur380GuidedZone;
+}
 state.guidedDetail=null;
 close();
 if(launch)page.querySelector('.mur-b152-start')?.click();
@@ -11754,12 +11776,13 @@ canvas.height = ch;
 }
 ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 ctx.clearRect(0, 0, width, height);
- if(kind==='main'){
-  const raw=document.getElementById('orb')?.style.getPropertyValue('--mur-breath-live-rgb')||'';
-  const rgb=raw.split(',').map(Number);
-  window.MUR_BREATH_SPHERE_V379.draw(ctx,width/2,height/2,Math.min(width,height)*.36,rgb.length===3&&rgb.every(Number.isFinite)?rgb:[71,231,173],time,true,!!reduced?.matches);
-  continue;
- }
+if(kind==='main'){
+ const raw=document.getElementById('orb')?.style.getPropertyValue('--mur-breath-live-rgb')||'';
+ const rgb=raw.split(',').map(Number),engine=window.MUR_BREATH_SPHERE_V380;
+ const color=rgb.length===3&&rgb.every(Number.isFinite)?rgb:engine.colors.vert;
+ engine.draw(ctx,width/2,height/2,Math.min(width,height)*.36,color,engine.zoneForColor(color),time,true,!!reduced?.matches);
+ continue;
+}
 const phi = reduced?.matches ? .35 : time * (kind === 'main' ? .00019 : .00034);
 const co = Math.cos(phi), si = Math.sin(phi), radius = Math.min(width, height) * (kind === 'main' ? .43 : .40);
 const cx = width / 2, cy = height / 2;
@@ -11894,10 +11917,11 @@ ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 ctx.clearRect(0, 0, w, h);
 const a = reduced?.matches ? .32 + index * .08 : t * .00042 + index * .23;
 const co = Math.cos(a), si = Math.sin(a), radius = Math.min(baseW, baseH) * .415, cx = w / 2, cy = h / 2;
- if(main359){
-  window.MUR_BREATH_SPHERE_V379.draw(ctx,cx,cy,Math.min(baseW,baseH)*.435,color,t,Math.min(baseW,baseH)<100,!!reduced?.matches);
-  continue;
- }
+if(main359){
+ const zone=el.closest('[data-v376-zone]')?.dataset.v376Zone||el.closest('.mur350-zone')?.dataset.v220Filter;
+ window.MUR_BREATH_SPHERE_V380.draw(ctx,cx,cy,radius,color,zone,t,small376,!!reduced?.matches);
+ continue;
+}
 ctx.globalCompositeOperation = 'lighter';
 for (const p of points) {
 const x = p.x * co - p.z * si, z = p.x * si + p.z * co;
@@ -15717,23 +15741,18 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  window.MUR_V378={version:378,feature:'statistics-menu-title-spacing'};
 })();
 
-
-/* V379 — mêmes particules et même brume dans les menus, fiches et séances. */
+/* V380 — couche de vapeur unique, centrée, sans modifier les dimensions. */
 ;(()=>{
- const st=document.createElement('style');st.id='mur-v379-breath-sphere';
+ const st=document.createElement('style');st.id='mur-v380-breath-signatures';
  st.textContent=`
- html body #breath#breath .mur350-orb.mur-v219-globe{
-  background:transparent!important;box-shadow:none!important;border:0!important;overflow:visible!important;
- }
+ html body #breath#breath .mur350-orb.mur-v219-globe{background:transparent!important;border:0!important;box-shadow:none!important;overflow:visible!important;}
  html body #breath#breath .mur350-orb>.mur350-mist{display:none!important;}
  html body #breath#breath .mur350-orb>canvas{filter:none!important;opacity:1!important;}
  html body #breath#breath #orb.mur-breath-particle-orb{overflow:visible!important;}
  html body #breath#breath #orb.mur-breath-particle-orb::before,
  html body #breath#breath #orb.mur-breath-particle-orb::after{content:none!important;display:none!important;}
- html body #breath#breath #orb.mur-breath-particle-orb>.mur-breath-points-v155{
-  inset:-25%!important;width:150%!important;height:150%!important;max-width:none!important;max-height:none!important;border-radius:0!important;
- }
+ html body #breath#breath #orb.mur-breath-particle-orb>.mur-breath-points-v155{inset:-45%!important;width:190%!important;height:190%!important;max-width:none!important;max-height:none!important;border-radius:0!important;}
  `;
  document.head.appendChild(st);
- window.MUR_V379={version:379,feature:'shared-breath-sphere-animation'};
+ window.MUR_V380={version:380,feature:'four-distinct-breath-signatures-shared-across-screens'};
 })();
