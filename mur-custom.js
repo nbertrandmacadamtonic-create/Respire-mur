@@ -13199,6 +13199,29 @@ nowBody: [
 
  const back=document.createElement('button');back.type='button';back.className='mur291-back';back.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7"/></svg>';back.setAttribute('aria-label',english?'Back':'Retour');back.addEventListener('click',()=>page.close());
  const title=document.createElement('h2');title.id='mur291-now-title';title.textContent=english?'Here & Now':'Ici & Maintenant';
+ // V393 — véritable composition du titre recto, directement à la création de la carte.
+ // Les styles en ligne importants remplacent la typographie générique V336/V390.
+ function renderTitle393(isVerso){
+  title.removeAttribute('style');
+  if(isVerso){title.textContent=english?'Here & Now':'Ici & Maintenant';return;}
+  const set=(el,styles)=>Object.entries(styles).forEach(([name,value])=>el.style.setProperty(name,value,'important'));
+  const amp=document.createElement('span');amp.textContent='&';
+  set(amp,{'color':'#83f1eb','font-weight':'400','text-shadow':'0 0 12px rgba(100,233,229,.48)'});
+  const line=document.createElement('span');line.setAttribute('aria-hidden','true');
+  set(line,{'display':'block','width':'82px','height':'2px','margin-top':'8px','border-radius':'2px',
+   'background':'linear-gradient(90deg,var(--mur372-trend,#82f3ec),#78f2eaaa,transparent)',
+   'box-shadow':'0 0 7px rgba(112,229,224,.22)','pointer-events':'none'});
+  title.replaceChildren(document.createTextNode(english?'Here ':'Ici '),amp,document.createTextNode(english?' Now':' Maintenant'),line);
+  set(title,{'font-family':'"Avenir Next","Segoe UI",system-ui,sans-serif',
+   'font-size':'clamp(26px,8.35vw,42px)','font-weight':'500','letter-spacing':'-.045em',
+   'line-height':'1.12','font-style':'normal','text-transform':'none','text-align':'left',
+   'color':'#f3fbff','text-shadow':'0 1px 14px rgba(120,215,240,.2)',
+   'width':'100%','max-width':'100%','box-sizing':'border-box','margin':'0',
+   'padding':'0','align-self':'stretch','white-space':'normal','background':'none',
+   'border':'0','box-shadow':'none'});
+  // La carte est plus étroite que le viewport : réservons éventuellement 2 px sur les petits écrans.
+  if(matchMedia('(max-width:345px)').matches)title.style.setProperty('font-size','clamp(24px,7.8vw,27px)','important');
+ }
  const chart=radar.cloneNode(true);const front=document.createElement('div');front.className='mur293-front';front.append(chart);
  const reverse=document.createElement('div');reverse.className='mur293-reverse';reverse.hidden=true;
  const intro=document.createElement('p');intro.textContent=english?'Your four self-reported indicators at the time of the test. The centre represents lower activation, the outside higher activation; further out is not necessarily better.':'Vos quatre indicateurs ressentis au moment du test. Le centre représente une activation plus basse, la périphérie une activation plus élevée : plus loin ne signifie pas nécessairement mieux.';reverse.append(intro);
@@ -13221,7 +13244,7 @@ nowBody: [
  const visual=document.createElement('div');visual.className='mur293-visual';visual.append(front,reverse);
  const flip=document.createElement('button');flip.type='button';flip.className='mur293-flip';
  let verso=false,busy=false;const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- function render(){front.hidden=verso;reverse.hidden=!verso;page.classList.toggle('mur390-now-recto',!verso);flip.textContent=verso?(english?'See chart':'Voir le graphique'):(english?'See explanations':'Voir les explications');front.setAttribute('aria-label',english?'Show explanations':'Afficher les explications');}
+ function render(){front.hidden=verso;reverse.hidden=!verso;page.classList.toggle('mur390-now-recto',!verso);renderTitle393(verso);flip.textContent=verso?(english?'See chart':'Voir le graphique'):(english?'See explanations':'Voir les explications');front.setAttribute('aria-label',english?'Show explanations':'Afficher les explications');}
  function turn(){if(busy||!page.open)return;busy=true;const swap=()=>{verso=!verso;render();};if(reduced.matches||!visual.animate){swap();busy=false;return;}const opts={duration:230,easing:'cubic-bezier(.42,0,.58,1)',fill:'forwards'};const a=visual.animate([{transform:'rotateY(0deg)'},{transform:'rotateY(90deg)'}],opts);a.finished.then(()=>{if(!page.open||!visual.isConnected){a.cancel();busy=false;return;}swap();const b=visual.animate([{transform:'rotateY(-90deg)'},{transform:'rotateY(0deg)'}],opts);a.cancel();return b.finished.then(()=>{b.cancel();busy=false;});}).catch(()=>{busy=false;});}
  front.tabIndex=0;front.setAttribute('role','button');front.addEventListener('click',turn);front.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();turn();}});reverse.addEventListener('click',turn);flip.addEventListener('click',turn);render();
  const content=document.createElement('div');content.className='mur291-content';content.append(title,visual,flip);page.replaceChildren(back,content);
@@ -16165,3 +16188,6 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  document.head.appendChild(st);
  window.MUR_V392={version:392,feature:'native-exercise-fullscreen-toolbar-return-left'};
 })();
+
+/* V393 : le titre du recto est composé dans openNow291 ; le verso garde son titre habituel. */
+window.MUR_V393={version:393,feature:'now-playing-card-direct-premium-title'};
