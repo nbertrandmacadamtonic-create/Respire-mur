@@ -16025,3 +16025,99 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  document.head.appendChild(st);
  window.MUR_V387={version:387,feature:'rounded-rectangular-metric-frames'};
 })();
+
+/* V388 — fiches d'exercices : page immobile, espace recalculé après chaque changement de séquence. */
+;(()=>{
+ 'use strict';
+ const id='mur-v388-exercise-stability';
+ if(document.getElementById(id))return;
+ const active='html body #exercises#exercises.active.mur388-fit';
+ const st=document.createElement('style');st.id=id;
+ st.textContent=`
+ html:has(#exercises.active.mur388-fit),body:has(#exercises.active.mur388-fit){
+  overflow:hidden!important;overscroll-behavior:none!important;overflow-anchor:none!important;scroll-behavior:auto!important;
+ }
+ html body main.app:has(#exercises.active.mur388-fit){
+  overflow:hidden!important;overscroll-behavior:none!important;overflow-anchor:none!important;
+  max-height:100dvh!important;min-height:0!important;box-sizing:border-box!important;
+ }
+ ${active}{
+  min-height:0!important;max-height:var(--mur388-page,100dvh)!important;box-sizing:border-box!important;
+  overflow:hidden!important;overscroll-behavior:none!important;overflow-anchor:none!important;scroll-behavior:auto!important;
+ }
+ ${active} #exerciseDetail:not(.is-empty){overflow-anchor:none!important;min-height:0!important;}
+ ${active} #exerciseDetail:not(.is-empty)>:is(.mur-exsphere-stage:not(.mur-exsphere-zoom),#visualWrap){
+  max-height:var(--mur388-art,42svh)!important;min-height:0!important;
+ }
+ ${active} #exerciseDetail:not(.is-empty)>.mur-exsphere-stage:not(.mur-exsphere-zoom){
+  width:min(100%,92vw,440px,var(--mur309-art,42svh),var(--mur388-art,42svh))!important;
+ }
+ ${active} #exerciseDetail:not(.is-empty)>img#visualAsset,
+ ${active} #exerciseDetail:not(.is-empty)>#visualWrap #visualAsset{
+  max-height:var(--mur388-art,42svh)!important;min-height:0!important;object-fit:contain!important;
+ }
+ /* Uniquement si un très petit écran ou un zoom texte ne permet pas la fiche complète :
+    permettre la lecture dans la fiche sans faire glisser la page entière. */
+ ${active}.mur388-overflow{overflow-y:auto!important;overscroll-behavior:contain!important;}
+ `;
+ document.head.appendChild(st);
+ function boot(){
+  const page=document.getElementById('exercises');if(!page)return;
+  const app=page.closest('main.app')||document.querySelector('main.app');
+  let frame=0,priorDetail=null,observed=[],ro=null;
+  const visible=n=>n&&n.getClientRects().length>0&&getComputedStyle(n).visibility!=='hidden';
+  const px=(n,k)=>parseFloat(getComputedStyle(n)[k])||0;
+  const set=(key,value)=>{if(page.style.getPropertyValue(key)!==value)page.style.setProperty(key,value);};
+  const toggle=(name,value)=>{if(page.classList.contains(name)!==value)page.classList.toggle(name,value);};
+  const reset=()=>{window.scrollTo(0,0);if(app)app.scrollTop=0;page.scrollTop=0;};
+  function fit(){
+   frame=0;
+   const d=document.getElementById('exerciseDetail');
+   const enabled=page.classList.contains('active')&&!page.classList.contains('exercise-immersive')&&
+    (page.classList.contains('exercise-detail-open')||page.classList.contains('mur309-detail'))&&d&&!d.classList.contains('is-empty')&&visible(d);
+   toggle('mur388-fit',!!enabled);
+   if(!enabled){toggle('mur388-overflow',false);priorDetail=null;page.style.removeProperty('--mur388-page');page.style.removeProperty('--mur388-art');return;}
+   if(priorDetail!==d){reset();priorDetail=d;}
+   const vv=window.visualViewport;
+   const end=vv?vv.offsetTop+vv.height:window.innerHeight;
+   const nav=document.querySelector('.tabbar'),nr=nav?.getBoundingClientRect();
+   const bottom=visible(nav)&&nr.height>0&&nr.top>0&&nr.top<end&&Number(getComputedStyle(nav).opacity)>0?nr.top:end;
+   const pageTop=page.getBoundingClientRect().top+page.scrollTop;
+   const detailTop=d.getBoundingClientRect().top+page.scrollTop;
+   const pageBudget=Math.max(0,Math.floor(bottom-pageTop-4));
+   set('--mur388-page',pageBudget+'px');
+   const art=[...d.children].find(n=>n.matches('.mur-exsphere-stage:not(.mur-exsphere-zoom),#visualWrap,img#visualAsset')&&visible(n));
+   const dr=d.getBoundingClientRect();
+   const marginBottom=px(d,'marginBottom')+px(page,'paddingBottom');
+   const fixed= Math.max(0,dr.height-(art?art.getBoundingClientRect().height:0));
+   const room=Math.floor(bottom-detailTop-fixed-marginBottom-12);
+   const limit=Math.max(72,Math.min(440,room));
+   set('--mur388-art',limit+'px');
+   const after=d.getBoundingClientRect();
+   const tooShort=after.bottom+page.scrollTop+marginBottom>bottom-4;
+   toggle('mur388-overflow',tooShort);
+   if(!tooShort&&page.scrollTop)page.scrollTop=0;
+   if(ro){
+    const nodes=[page,d,nav,art,...d.children].filter(Boolean);
+    if(nodes.length!==observed.length||nodes.some((n,i)=>n!==observed[i])){
+     ro.disconnect();nodes.forEach(n=>ro.observe(n));observed=nodes;
+    }
+   }
+  }
+  function schedule(){if(!frame)frame=requestAnimationFrame(fit);}
+  if(typeof ResizeObserver==='function'){ro=new ResizeObserver(schedule);ro.observe(page);}
+  new MutationObserver(schedule).observe(page,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class','hidden']});
+  page.addEventListener('load',schedule,true);
+  window.addEventListener('resize',schedule);window.visualViewport?.addEventListener('resize',schedule);
+  document.addEventListener('touchmove',e=>{
+   if(!page.classList.contains('mur388-fit')||page.classList.contains('mur388-overflow')||e.touches.length!==1||!e.cancelable)return;
+   const target=e.target;
+   if(!target.closest?.('#exercises,main.app > .top'))return;
+   if(target.closest('input[type="range"],audio,video,.mur-exsphere-zoom,.mur-exsphere-fs-overlay,#exerciseCardModal,#mur-why-popup-v176'))return;
+   e.preventDefault();
+  },{passive:false});
+  schedule();
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+ window.MUR_V388={version:388,feature:'exercise-sequence-viewport-stability'};
+})();
