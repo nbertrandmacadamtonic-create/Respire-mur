@@ -15927,3 +15927,101 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  document.head.appendChild(st);
  window.MUR_V384={version:384,feature:'guided-smoked-glass-frames'};
 })();
+
+/* V385 — titre libre et généreux, cartouches de rythme et durée plus lisibles. */
+;(()=>{
+ const st=document.createElement('style');st.id='mur-v385-guided-large-metrics';
+ st.textContent=`
+ html body #breath#breath .mur376-list .mur381-copy{
+  gap:clamp(6px,1.05dvh,10px)!important;justify-items:start;
+ }
+ html body #breath#breath .mur376-list .mur381-copy>b{
+  display:block;width:auto;max-width:100%;padding:0!important;
+  border:0!important;border-radius:0!important;background:none!important;
+  box-shadow:none!important;
+  color:#f5fbff!important;font-size:clamp(18px,5.2vw,23px)!important;
+  font-weight:650!important;letter-spacing:-.025em!important;line-height:1.15!important;
+  overflow-wrap:break-word;
+ }
+ html body #breath#breath .mur376-list .mur381-metrics{
+  gap:5px 7px;max-width:100%;
+ }
+ html body #breath#breath .mur376-list .mur381-metric{
+  padding:5px 9px;gap:6px;max-width:100%;min-height:29px;
+  font-size:clamp(13px,3.7vw,16px)!important;font-weight:500!important;
+  line-height:1.16!important;
+  background:linear-gradient(155deg,#183849,#0c2533) padding-box,
+   linear-gradient(135deg,color-mix(in srgb,var(--mur376-accent) 48%,#415665),#314958 78%) border-box!important;
+ }
+ html body #breath#breath .mur376-list .mur381-metric-icon{
+  width:clamp(15px,4.2vw,18px)!important;height:clamp(15px,4.2vw,18px)!important;
+ }
+ @media(max-height:650px),(max-width:340px){
+  html body #breath#breath .mur376-list .mur381-copy{gap:4px!important;}
+  html body #breath#breath .mur376-list .mur381-copy>b{
+   font-size:clamp(16px,4.7vw,19px)!important;
+  }
+  html body #breath#breath .mur376-list .mur381-metrics{gap:3px 5px;}
+  html body #breath#breath .mur376-list .mur381-metric{
+   min-height:23px;padding:3px 6px;gap:4px;font-size:12px!important;
+  }
+  html body #breath#breath .mur376-list .mur381-metric-icon{
+   width:14px!important;height:14px!important;
+  }
+ }
+ `;
+ document.head.appendChild(st);
+ window.MUR_V385={version:385,feature:'unframed-large-titles-large-metric-badges'};
+})();
+
+/* V386 — titres centrés, deux cadres rectangulaires qui occupent toute la largeur utile. */
+;(()=>{
+ const st=document.createElement('style');st.id='mur-v386-guided-centered-rectangles';
+ st.textContent=`
+ html body #breath#breath .mur376-list .mur381-copy{
+  width:100%;justify-items:stretch!important;align-content:center;
+  gap:clamp(7px,1.1dvh,11px)!important;text-align:center!important;
+ }
+ html body #breath#breath .mur376-list .mur381-copy>b{
+  width:100%!important;text-align:center!important;justify-self:stretch;
+  border:0!important;background:none!important;box-shadow:none!important;
+ }
+ html body #breath#breath .mur376-list .mur381-metrics{
+  display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  align-items:stretch!important;width:100%;gap:6px;box-sizing:border-box;
+ }
+ html body #breath#breath .mur376-list .mur381-metric{
+  display:flex!important;justify-content:center;align-items:center;min-width:0;width:100%;
+  border-radius:3px!important;padding:7px 4px;min-height:38px;
+  border:1px solid color-mix(in srgb,var(--mur376-accent) 46%,#344c59)!important;
+  background:linear-gradient(155deg,#183849,#0c2533)!important;
+  text-align:center!important;gap:5px;
+  font-size:clamp(13px,3.6vw,16px)!important;
+ }
+ html body #breath#breath .mur376-list .mur381-metric>span:not(.mur381-sr){
+  min-width:0;white-space:normal;overflow-wrap:normal;text-align:center;
+ }
+ @media(max-height:650px),(max-width:360px){
+  html body #breath#breath .mur376-list .mur381-copy{gap:4px!important;}
+  html body #breath#breath .mur376-list .mur381-metrics{gap:4px;}
+  html body #breath#breath .mur376-list .mur381-metric{
+   min-height:29px;padding:3px 2px;gap:3px;font-size:12px!important;
+  }
+  html body #breath#breath .mur376-list .mur381-metric-icon{width:13px!important;height:13px!important;}
+ }
+ `;
+ document.head.appendChild(st);
+ window.MUR_V386={version:386,feature:'centered-guided-titles-full-width-rectangular-metrics'};
+})();
+
+/* V387 — angles arrondis, cohérents avec les autres cadres M.U.R. */
+;(()=>{
+ const st=document.createElement('style');st.id='mur-v387-guided-rounded-frames';
+ st.textContent=`
+ html body #breath#breath .mur376-list .mur381-metric{
+  border-radius:12px!important;
+ }
+ `;
+ document.head.appendChild(st);
+ window.MUR_V387={version:387,feature:'rounded-rectangular-metric-frames'};
+})();
