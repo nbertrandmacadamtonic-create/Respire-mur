@@ -15324,7 +15324,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
   document.addEventListener('click',e=>{if(e.target.closest?.('.mur-v219-dot[data-mur360-back]')){e.preventDefault();e.stopPropagation();localTarget($('breath'))?.click();}},true);
   document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches?.('.mur-v219-dot[data-mur360-back]')){e.preventDefault();localTarget($('breath'))?.click();}});
-  document.addEventListener('touchmove',e=>{if(e.touches.length===1&&e.target.closest?.('#exercises.active.mur287-visible')&&e.cancelable)e.preventDefault();},{passive:false});
+  document.addEventListener('touchmove',e=>{if(e.touches.length===1&&!document.documentElement.classList.contains('mur397-portrait-fallback')&&e.target.closest?.('#exercises.active.mur287-visible')&&e.cancelable)e.preventDefault();},{passive:false});
   window.addEventListener('resize',schedule);schedule();
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
@@ -16303,11 +16303,11 @@ window.MUR_V393={version:393,feature:'now-playing-card-direct-premium-title'};
  window.MUR_V394={version:394,feature:'neuroflex-result-dashboard-viewport-lock'};
 })();
 
-/* V395 — Portrait sur smartphone et suppression du déplacement latéral global.
+/* V397 — Portrait sur smartphone, sans aucun écran d’avertissement.
    Les défilements internes (statistiques, albums, sliders) restent utilisables. */
 ;(()=>{
  'use strict';
- const id='mur-v395-portrait';
+ const id='mur-v397-portrait';
  if(document.getElementById(id))return;
  // V396 : relier le manifeste sans modifier le fichier index.html.
  // Conserver un lien existant s'il a déjà été installé.
@@ -16342,56 +16342,42 @@ window.MUR_V393={version:393,feature:'now-playing-card-direct-premium-title'};
  html.mur395-phone main.app,html.mur395-phone main.app > .page{
   overscroll-behavior-x:none!important;
  }
- html body #mur395-portrait-guard{
-  display:none!important;border:0!important;margin:0!important;padding:0!important;
-  background:#07111f!important;color:#effbff!important;
+ /* Sur un téléphone dont le navigateur permet la rotation, garder une
+    colonne de largeur portrait et le menu à deux colonnes, sans masquer le contenu. */
+ html.mur397-portrait-fallback body main.app{
+  width:min(100%,var(--mur397-width,430px))!important;
+  max-width:var(--mur397-width,430px)!important;
+  margin-left:auto!important;margin-right:auto!important;
  }
- html body #mur395-portrait-guard[open]{
-  position:fixed!important;inset:0!important;width:100%!important;max-width:none!important;
-  height:100%!important;height:100dvh!important;max-height:none!important;
-  border-radius:0!important;box-shadow:none!important;box-sizing:border-box!important;
-  display:flex!important;align-items:center!important;justify-content:center!important;
-  z-index:2147483647!important;overflow:auto!important;overscroll-behavior:none!important;
-  background:radial-gradient(ellipse at 50% 40%,#113c49 0%,#091d2d 40%,#07111f 80%)!important;
-  padding:max(16px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left))!important;
-  text-align:center!important;font-family:-apple-system,BlinkMacSystemFont,"Avenir Next","Segoe UI",sans-serif!important;
+ html.mur397-portrait-fallback body .tabbar{
+  max-width:min(394px,calc(var(--mur397-width,430px) - 16px))!important;
  }
- #mur395-portrait-guard::backdrop{background:#07111f!important;}
- #mur395-portrait-guard .mur395-orientation-message{width:min(100%,480px);margin:auto;display:grid;justify-items:center;gap:12px;}
- #mur395-portrait-guard .mur395-orientation-symbol{width:clamp(48px,24dvh,84px);height:auto;color:#8ce5dd;filter:drop-shadow(0 0 12px #63d9ca55);}
- #mur395-portrait-guard .mur395-brand{color:#8ce5dd;letter-spacing:.28em;font-size:12px;font-weight:600;}
- html body #mur395-portrait-guard h2{color:#effbff!important;font-size:clamp(20px,5dvh,30px)!important;font-weight:600!important;letter-spacing:0!important;margin:0!important;line-height:1.2!important;text-align:center!important;}
- #mur395-portrait-guard p{color:#b9d1da;font-size:clamp(13px,3.8dvh,16px);line-height:1.45;margin:0;}
+ html.mur397-portrait-fallback body #exercises.active.mur287-visible #mur287-menu:has(.mur287-grid) .mur287-grid{
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  max-width:100%!important;
+ }
+ html.mur397-portrait-fallback body #exercises.active.mur287-visible:not(.exercise-detail-open):not(.mur309-detail){
+  overflow-y:auto!important;overflow-x:hidden!important;touch-action:pan-y pinch-zoom!important;
+  overscroll-behavior-y:contain!important;
+ }
+ html.mur397-portrait-fallback body #exercises.active.mur287-visible #mur287-menu{
+  touch-action:pan-y pinch-zoom!important;
+ }
  `;
  document.head.appendChild(st);
 
  function boot(){
   if(!document.body)return;
-  const guard=document.createElement('dialog');
-  guard.id='mur395-portrait-guard';
-  guard.setAttribute('aria-labelledby','mur395-portrait-title');
-  guard.setAttribute('aria-describedby','mur395-portrait-description');
-  guard.innerHTML='<div class="mur395-orientation-message"><svg class="mur395-orientation-symbol" viewBox="0 0 88 88" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="30" y="12" width="31" height="62" rx="6"/><path d="M40 19h11M43 67h5"/><path d="M23 27a32 32 0 0 0-5 41m-5-8 5 8 8-5M69 62a32 32 0 0 0 3-40m5 7-5-7-8 5"/></svg><span class="mur395-brand">M.U.R.</span><h2 id="mur395-portrait-title" tabindex="-1"></h2><p id="mur395-portrait-description"></p></div>';
-  document.body.appendChild(guard);
-  const title=guard.querySelector('h2'),description=guard.querySelector('p');
-  let formerFocus=null,frame=0,lockInFlight=false;
-  const en=()=>/^en/i.test(document.documentElement.lang||'fr');
+  let frame=0,lockInFlight=false;
   function sync(){
    frame=0;
-   const phone=isPhone(),blocked=phone&&isLandscape();
+   const phone=isPhone(),fallback=phone&&isLandscape();
    root.classList.toggle('mur395-phone',phone);
-   if(blocked){
-    title.textContent=en()?'Rotate your phone':'Tournez votre téléphone';
-    description.textContent=en()?'M.U.R. is designed for portrait mode.':'Le M.U.R. est conçu pour une utilisation en mode portrait.';
-    if(!guard.open){
-     formerFocus=document.activeElement;
-     try{guard.showModal();}catch(_){guard.setAttribute('open','');}
-    }
-   }else if(guard.open){
-    try{guard.close();}catch(_){guard.removeAttribute('open');}
-    if(formerFocus?.isConnected&&document.activeElement!==formerFocus){try{formerFocus.focus({preventScroll:true});}catch(_){}}
-    formerFocus=null;
-   }
+   root.classList.toggle('mur397-portrait-fallback',fallback);
+   if(fallback){
+    const [w,h]=screenSize(),short=Math.min(w||430,h||430);
+    root.style.setProperty('--mur397-width',Math.min(430,short)+'px');
+   }else root.style.removeProperty('--mur397-width');
   }
   function schedule(){if(!frame)frame=requestAnimationFrame(sync);}
   function tryLock(){
@@ -16404,17 +16390,14 @@ window.MUR_V393={version:393,feature:'now-playing-card-direct-premium-title'};
    try{Promise.resolve(orientation.lock('portrait')).catch(()=>{}).finally(()=>{lockInFlight=false;schedule();});}
    catch(_){lockInFlight=false;}
   }
-  guard.addEventListener('cancel',e=>e.preventDefault());
-  guard.addEventListener('close',schedule);
-  window.addEventListener('orientationchange',schedule,{passive:true});
+  window.addEventListener('orientationchange',()=>{schedule();tryLock();},{passive:true});
   window.addEventListener('resize',schedule,{passive:true});
-  window.screen.orientation?.addEventListener?.('change',schedule);
+  window.screen.orientation?.addEventListener?.('change',()=>{schedule();tryLock();});
   const landscape=mq('(orientation: landscape)');
   if(landscape.addEventListener)landscape.addEventListener('change',schedule);else landscape.addListener?.(schedule);
   window.addEventListener('pageshow',()=>{schedule();tryLock();});
   document.addEventListener('fullscreenchange',()=>{schedule();tryLock();});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){schedule();tryLock();}});
-  new MutationObserver(schedule).observe(root,{attributes:true,attributeFilter:['lang']});
 
   // Annule uniquement un geste horizontal global. Ne touche pas au pincement,
   // aux champs, ni aux véritables zones à défilement horizontal de l'application.
@@ -16449,3 +16432,5 @@ window.MUR_V393={version:393,feature:'now-playing-card-direct-premium-title'};
 
 /* V396 — Même protection portrait, index.html inchangé. */
 window.MUR_V396={version:396,feature:'portrait-manifest-linked-from-script'};
+
+window.MUR_V397={version:397,feature:'portrait-native-lock-without-notice'};
