@@ -16191,3 +16191,114 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
 /* V393 : le titre du recto est composé dans openNow291 ; le verso garde son titre habituel. */
 window.MUR_V393={version:393,feature:'now-playing-card-direct-premium-title'};
+
+/* V394 — Résultat NeuroFlex : écran de résultats stable, sans glissement tactile.
+   Le verrou ne s'applique qu'au tableau complet, pas aux tests ni aux cartes ouvertes. */
+;(()=>{
+ 'use strict';
+ const id='mur-v394-result-stability';
+ if(document.getElementById(id))return;
+ const st=document.createElement('style');st.id=id;
+ const active='html body main.app #tests#tests.page.active.mur394-fixed';
+ const result=active+' #testResultView#testResultView.synthesis-discovered.mur276-ready';
+ st.textContent=`
+ html:has(#tests.active.mur394-fixed),body:has(#tests.active.mur394-fixed),
+ html body main.app:has(#tests.active.mur394-fixed){
+  overflow:hidden!important;overscroll-behavior:none!important;overflow-anchor:none!important;
+  scroll-behavior:auto!important;
+ }
+ ${active}{
+  box-sizing:border-box!important;min-height:0!important;
+  height:var(--mur394-page-height,calc(100dvh - 120px))!important;
+  max-height:var(--mur394-page-height,calc(100dvh - 120px))!important;
+  padding-bottom:6px!important;scroll-padding-bottom:0!important;
+  overflow:hidden!important;overscroll-behavior:none!important;
+  overflow-anchor:none!important;-webkit-overflow-scrolling:auto!important;
+  scroll-behavior:auto!important;
+ }
+ ${result}{
+  box-sizing:border-box!important;min-height:0!important;height:auto!important;max-height:none!important;
+  overflow:visible!important;overscroll-behavior:none!important;overflow-anchor:none!important;
+  padding-bottom:0!important;
+ }
+ ${active}:not(.mur394-overflow):not(:has(dialog[open])){touch-action:pinch-zoom!important;}
+ ${result} .mur284-main{max-height:var(--mur394-hero-max,none)!important;}
+ ${result} .mur276-lower{max-height:var(--mur394-card-max,none)!important;}
+ /* Si les réglages d'accessibilité imposent un écran trop petit, on garde les
+    commandes accessibles dans la page, sans rebond ni défilement global. */
+ ${active}.mur394-overflow{overflow-y:auto!important;overscroll-behavior:contain!important;touch-action:pan-y pinch-zoom!important;}
+ `;
+ document.head.appendChild(st);
+ function boot(){
+  const page=document.getElementById('tests'),view=document.getElementById('testResultView');
+  if(!page||!view)return;
+  const app=page.closest('main.app')||document.querySelector('main.app');
+  const nav=document.querySelector('.tabbar'),top=app?.querySelector(':scope > .top');
+  const visible=n=>!!(n&&n.getClientRects().length&&getComputedStyle(n).visibility!=='hidden'&&getComputedStyle(n).display!=='none');
+  const set=(k,v)=>{if(page.style.getPropertyValue(k)!==v)page.style.setProperty(k,v);};
+  const clear=k=>{if(page.style.getPropertyValue(k))page.style.removeProperty(k);};
+  const toggle=(k,v)=>{if(page.classList.contains(k)!==v)page.classList.toggle(k,v);};
+  const margin=n=>Math.max(0,parseFloat(getComputedStyle(n).marginBottom)||0);
+  let frame=0,wasActive=false;
+  function fit(){
+   frame=0;
+   const enabled=page.classList.contains('active')&&
+    (page.classList.contains('tests-screen-result')||page.dataset.screen==='result')&&
+    view.classList.contains('synthesis-discovered')&&view.classList.contains('mur276-ready')&&
+    !view.querySelector('.result-step.open')&&visible(view);
+   toggle('mur394-fixed',enabled);
+   if(!enabled){
+    toggle('mur394-overflow',false);['--mur394-page-height','--mur394-hero-max','--mur394-card-max'].forEach(clear);
+    wasActive=false;return;
+   }
+   if(!wasActive){window.scrollTo(0,0);if(app)app.scrollTop=0;page.scrollTop=0;view.scrollTop=0;}
+   wasActive=true;
+   const vv=window.visualViewport;
+   const end=vv?vv.offsetTop+vv.height:window.innerHeight;
+   const nr=visible(nav)?nav.getBoundingClientRect():null;
+   const navOn=nr&&nr.height>0&&nr.top>0&&nr.top<end&&Number(getComputedStyle(nav).opacity)>0;
+   const bottom=navOn?nr.top:end;
+   const start=page.getBoundingClientRect().top;
+   set('--mur394-page-height',Math.max(0,Math.floor(bottom-start-4))+'px');
+   clear('--mur394-hero-max');clear('--mur394-card-max');
+   const card=view.querySelector('.result-progress-card'),menu=page.querySelector('#resultReturnToTestsBtn');
+   const dashboard=view.querySelector('.mur276-dashboard');
+   const nodes=[card,menu,dashboard].filter(visible);
+   const contentBottom=()=>Math.max(start,...nodes.map(n=>n.getBoundingClientRect().bottom+page.scrollTop+margin(n)));
+   const limit=bottom-10;
+   let excess=Math.max(0,Math.ceil(contentBottom()-limit));
+   const hero=dashboard?.querySelector('.mur284-main'),low=dashboard?.querySelector('.mur276-lower');
+   if(excess&&visible(hero)){
+    const h=hero.getBoundingClientRect().height,cut=Math.min(excess,Math.max(0,h-106));
+    if(cut>0)set('--mur394-hero-max',Math.floor(h-cut)+'px');
+   }
+   excess=Math.max(0,Math.ceil(contentBottom()-limit));
+   if(excess&&visible(low)){
+    const h=low.getBoundingClientRect().height,cut=Math.min(excess,Math.max(0,h-120));
+    if(cut>0)set('--mur394-card-max',Math.floor(h-cut)+'px');
+   }
+   const overflow=contentBottom()>limit+2;
+   toggle('mur394-overflow',overflow);
+   if(!overflow){if(page.scrollTop)page.scrollTop=0;if(view.scrollTop)view.scrollTop=0;if(app&&app.scrollTop)app.scrollTop=0;}
+  }
+  function schedule(){if(!frame)frame=requestAnimationFrame(fit);}
+  const observer=new MutationObserver(schedule);
+  observer.observe(page,{childList:true,subtree:true,attributes:true,attributeFilter:['class','data-screen','hidden']});
+  if(typeof ResizeObserver==='function'){const ro=new ResizeObserver(schedule);if(top)ro.observe(top);if(nav)ro.observe(nav);}
+  document.fonts?.ready?.then(schedule);
+  window.addEventListener('resize',schedule);window.addEventListener('pageshow',schedule);
+  window.visualViewport?.addEventListener('resize',schedule);
+  page.addEventListener('load',schedule,true);
+  document.addEventListener('touchmove',e=>{
+   if(!page.classList.contains('mur394-fixed')||page.classList.contains('mur394-overflow')||
+      e.touches.length!==1||!e.cancelable||(window.visualViewport?.scale||1)>1)return;
+   const target=e.target;
+   if(!target.closest?.('#tests,main.app > .top'))return;
+   if(target.closest('dialog[open],.modal,.info-modal,.info-card,[role="dialog"],input[type="range"],textarea,[contenteditable="true"]'))return;
+   e.preventDefault();
+  },{passive:false});
+  schedule();
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+ window.MUR_V394={version:394,feature:'neuroflex-result-dashboard-viewport-lock'};
+})();
